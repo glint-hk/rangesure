@@ -41,7 +41,7 @@ function ArrivalBand({ band }) {
           {lo}–{hi}%
         </span>
       </div>
-      <div className="relative h-2 rounded-full bg-[#ece8de]">
+      <div className="relative h-2 rounded-full bg-surface-raised">
         <div
           className="absolute inset-y-0 rounded-full bg-primary/35"
           style={{ left: `${lo}%`, width: `${Math.max(1.5, hi - lo)}%` }}

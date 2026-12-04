@@ -9,10 +9,10 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-gradient-to-b from-[#2b55d4] to-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(18,23,43,0.2),0_8px_20px_-8px_rgba(30,64,175,0.55)] hover:from-[#3361e6] hover:to-[#1d3c9f]',
+          'bg-gradient-to-b from-[#ecd9a6] via-[#d6b670] to-[#b8904a] text-primary-foreground font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.55),inset_0_-1px_0_rgba(0,0,0,0.2),0_0_0_1px_rgba(214,182,112,0.35),0_10px_26px_-10px_rgba(214,182,112,0.6)] hover:brightness-[1.06] active:translate-y-px',
         secondary:
-          'bg-surface text-foreground border border-border shadow-[0_1px_1px_rgba(18,23,43,0.04)] hover:border-[#d6d0c2] hover:bg-surface-raised',
-        outline: 'border border-border bg-transparent text-foreground hover:bg-surface hover:border-[#d6d0c2]',
+          'bg-surface text-foreground border border-border hover:border-[#3a3b41] hover:bg-surface-raised',
+        outline: 'border border-border bg-transparent text-foreground hover:bg-surface hover:border-[#3a3b41]',
         ghost: 'bg-transparent text-foreground hover:bg-surface',
         destructive: 'bg-danger text-danger-foreground hover:bg-danger/90',
       },

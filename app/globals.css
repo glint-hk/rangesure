@@ -1,37 +1,38 @@
 @import 'tailwindcss';
 
-/* "Private bank" theme: porcelain workspace, white surfaces, hairline borders, deep navy
-   ink + primary, a single gold accent. Tailwind v4 turns each --color-* var into a
-   utility (bg-background, text-primary, border-border, text-accent, ...). */
+/* "Obsidian & Champagne" theme (shared with the Dyaus portfolio builds): obsidian workspace,
+   raised graphite surfaces, hairline borders, ivory ink and a single champagne-gold accent.
+   Tailwind v4 turns each --color-* var into a utility (bg-background, text-primary, ...). */
 @theme {
-  --color-background: #f6f4ef;
-  --color-background-alt: #0c1430; /* sidebar / app chrome */
-  --color-surface: #ffffff;
-  --color-surface-raised: #faf9f6;
-  --color-foreground: #0b1124;
-  --color-muted-foreground: #475069;
-  --color-border: #e2ddd1;
+  --color-background: #0a0b0e;
+  --color-background-alt: #0d0e12; /* sidebar / app chrome */
+  --color-surface: #15161b;
+  --color-surface-raised: #1c1d23;
+  --color-foreground: #f3efe6;
+  --color-muted-foreground: #9c978c;
+  --color-border: #26272d;
 
-  --color-primary: #1e40af;
-  --color-primary-foreground: #ffffff;
-  --color-accent: #a87412;
-  --color-accent-soft: #fbf1dc;
-  --color-success: #047857;
-  --color-success-foreground: #ecfdf5;
-  --color-warning: #b45309;
-  --color-warning-foreground: #451a03;
-  --color-danger: #c81e1e;
-  --color-danger-foreground: #fef2f2;
+  --color-primary: #d6b670;
+  --color-primary-foreground: #0a0b0e;
+  --color-accent: #d6b670;
+  --color-accent-soft: #231e14;
+  --color-success: #4fbf8a;
+  --color-success-foreground: #07170f;
+  --color-warning: #e3a44a;
+  --color-warning-foreground: #1e1405;
+  --color-danger: #ec6a6f;
+  --color-danger-foreground: #1d0809;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-display-serif), 'Cormorant Garamond', Georgia, serif;
+  --font-display: var(--font-display-serif), 'Instrument Serif', Georgia, serif;
+  --font-mono: var(--font-mono-face), 'JetBrains Mono', ui-monospace, monospace;
 
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
-  --radius-2xl: 0.875rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
 
-  --shadow-soft: 0 1px 1px rgba(18, 23, 43, 0.03), 0 2px 6px -2px rgba(18, 23, 43, 0.06);
-  --shadow-lift: 0 1px 2px rgba(18, 23, 43, 0.04), 0 12px 32px -12px rgba(18, 23, 43, 0.18);
+  --shadow-soft: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 1px 0 rgba(0, 0, 0, 0.4), 0 12px 30px -22px rgba(0, 0, 0, 0.9);
+  --shadow-lift: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 0 rgba(0, 0, 0, 0.4), 0 30px 60px -30px rgba(0, 0, 0, 0.95);
 }
 
 * {
@@ -47,35 +48,54 @@ body {
   font-family: var(--font-sans);
   color: var(--color-foreground);
   background:
-    radial-gradient(1100px 420px at 75% -140px, rgba(30, 64, 175, 0.08), transparent 70%),
-    radial-gradient(900px 360px at 10% -120px, rgba(168, 116, 18, 0.07), transparent 70%),
+    radial-gradient(1100px 520px at 70% -180px, rgba(214, 182, 112, 0.09), transparent 65%),
+    radial-gradient(900px 460px at 0% -120px, rgba(120, 130, 170, 0.07), transparent 65%),
     var(--color-background);
+  color-scheme: dark;
   background-attachment: fixed;
   font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 ::selection {
-  background: rgba(169, 130, 46, 0.22);
+  background: rgba(214, 182, 112, 0.3);
+  color: #fff;
 }
+/* Film grain: keeps large flat obsidian areas from looking cheap. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #26272d; border-radius: 8px; border: 2px solid #0a0b0e; }
 /* Figures line up in every table, tile and gauge. */
 .tabular,
 table,
 input[type='number'] {
   font-variant-numeric: tabular-nums;
 }
+/* Instrument Serif ships one weight: never let the browser fake a bold. Unlayered, so this
+   wins over Tailwind's font-semibold utility on display headings. */
 .font-display {
   font-variant-numeric: lining-nums;
   letter-spacing: -0.01em;
+  font-weight: 400;
+  font-synthesis: none;
 }
 
 /* Leaflet chrome restyled to match. */
 .leaflet-container {
-  background: #eef0f2;
+  background: #0f1014;
   font-family: var(--font-sans);
 }
 .leaflet-control-attribution {
-  background: rgba(255, 255, 255, 0.8) !important;
+  background: rgba(10, 11, 14, 0.75) !important;
   color: var(--color-muted-foreground) !important;
   font-size: 10px !important;
 }
@@ -90,18 +110,29 @@ input[type='number'] {
 }
 .leaflet-bar a {
   color: var(--color-foreground) !important;
+  background: var(--color-surface) !important;
   border-bottom-color: var(--color-border) !important;
+}
+.leaflet-bar a:hover {
+  background: var(--color-surface-raised) !important;
 }
 .rs-marker {
   background: transparent;
   border: 0;
 }
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--color-surface-raised);
+  color: var(--color-foreground);
+}
 .leaflet-popup-content-wrapper {
-  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
   box-shadow: var(--shadow-lift);
   font-size: 12.5px;
 }
-/* Mute the OSM basemap into a quiet, warm grey so the navy route and gold markers lead. */
+/* Night basemap: invert the OSM tiles, rotate hue back so water stays cool, then mute them so
+   the champagne route and markers lead. */
 .leaflet-tile-pane {
-  filter: saturate(0.6) brightness(1.03) contrast(0.96);
+  filter: invert(1) hue-rotate(180deg) brightness(0.86) contrast(0.88) saturate(0.35);
 }

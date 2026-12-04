@@ -1,13 +1,17 @@
-import { Inter, Cormorant_Garamond } from 'next/font/google';
+import { Inter, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const display = Cormorant_Garamond({
+const display = Instrument_Serif({
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
+  weight: '400',
+  style: ['normal', 'italic'],
   variable: '--font-display-serif',
 });
+const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono-face' });
+
+export const viewport = { themeColor: '#0a0b0e', colorScheme: 'dark' };
 
 export const metadata = {
   title: 'Dyaus RangeSure · AI range and cost-per-km for electric trucks',
@@ -26,7 +30,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${inter.variable} ${display.variable}`}>
+    <html lang="en" className={`${inter.variable} ${display.variable} ${mono.variable}`}>
       <body>
         {children}
         <Analytics />

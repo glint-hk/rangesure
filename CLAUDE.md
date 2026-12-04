@@ -20,12 +20,15 @@ is NOT tuned to fake any number. See `CALIBRATION_TARGET_KWH_PER_KM` in `DriverV
 
 ## Stack
 - Next.js App Router, JavaScript (NOT TypeScript). Deployed on Vercel.
-- Styling: Tailwind CSS v4 (`app/globals.css` — `@theme` block defines a premium "private bank"
-  system: `background` porcelain, `background-alt` deep navy (sidebar/mobile chrome, tooltips),
-  `surface` white, hairline `border`, `foreground` navy ink, `primary` sapphire blue (`#1e40af`),
-  `accent` gold (`#a87412`) for eyebrows/active states/highlights, muted `success`/`warning`/
-  `danger`. Headlines use the `font-display` serif (Cormorant Garamond via next/font), numbers
-  use the `.tabular` utility. The map uses OSM tiles softened (partially desaturated) by a CSS filter on
+- Styling: Tailwind CSS v4 (`app/globals.css` — `@theme` block defines the dark "Obsidian &
+  Champagne" system shared with the Dyaus portfolio builds: `background` obsidian (#0a0b0e),
+  `background-alt` near-black chrome (sidebar/mobile chrome, tooltips), `surface`/`surface-raised`
+  graphite, hairline `border`, `foreground` ivory ink, `primary` AND `accent` both champagne gold
+  (#d6b670) — so never use primary vs accent to tell two data series apart; chart/breakdown series
+  use the validated categorical hexes noted in EnergyBreakdown.jsx and GuaranteeView.jsx. Muted
+  `success`/`warning`/`danger` tuned for dark. Headlines use the `font-display` serif (Instrument
+  Serif via next/font, one weight; `.font-display` forces 400 so `font-semibold` never fakes a bold),
+  numbers use the `.tabular` utility. The map uses OSM tiles turned into a night basemap (invert + hue-rotate + desaturate) by a CSS filter on
   `.leaflet-tile-pane` (CARTO basemaps now need an API key) with custom div markers) + hand-built shadcn/ui-pattern
   primitives in `components/ui/` (button, card, badge, tabs, sheet, select, skeleton, tooltip,
   slider — Radix primitives + `class-variance-authority` + `lib/utils.js`'s `cn()`), matching

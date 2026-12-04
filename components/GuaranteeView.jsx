@@ -18,7 +18,8 @@ import MoatPanel from './MoatPanel';
 const GUARANTEE_MIN = 90;
 const GUARANTEE_MAX = 99.5;
 
-const BAR_COLORS = { energy: 'bg-primary', risk: 'bg-accent', margin: 'bg-muted-foreground/50' };
+// Energy gold vs risk teal: a validated adjacent pair (CVD ΔE 10.0 on the dark surface).
+const BAR_COLORS = { energy: 'bg-[#bc9540]', risk: 'bg-[#2fa38f]', margin: 'bg-muted-foreground/50' };
 
 export default function GuaranteeView({ onNavigate, active = true }) {
   const { lastTrip } = useLastTrip();

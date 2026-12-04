@@ -13,25 +13,26 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
 });
 
-// Custom div markers (no external marker PNGs): navy origin/destination, gold charge points.
+// Custom div markers (no external marker PNGs): champagne origin/destination on the gold route,
+// cool-blue charge points so they stay distinct from the route.
 const divIcon = (html, size) =>
   L.divIcon({ html, className: 'rs-marker', iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
 const originIcon = divIcon(
-  '<span style="display:block;width:14px;height:14px;border-radius:50%;background:#fff;border:3.5px solid #1e40af;box-shadow:0 2px 6px rgba(13,18,38,.35)"></span>',
+  '<span style="display:block;width:14px;height:14px;border-radius:50%;background:#0a0b0e;border:3.5px solid #d6b670;box-shadow:0 0 0 3px rgba(214,182,112,.18),0 2px 6px rgba(0,0,0,.6)"></span>',
   14
 );
 const destinationIcon = divIcon(
-  '<span style="display:block;width:18px;height:18px;border-radius:50%;background:#1e40af;border:3px solid #fff;box-shadow:0 0 0 2px #1e40af,0 4px 10px rgba(13,18,38,.4)"></span>',
+  '<span style="display:block;width:18px;height:18px;border-radius:50%;background:#d6b670;border:3px solid #0a0b0e;box-shadow:0 0 0 2px #d6b670,0 0 18px 2px rgba(214,182,112,.45)"></span>',
   18
 );
 const boltSvg =
-  '<svg viewBox="0 0 24 24" width="11" height="11"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#0d1226"/></svg>';
+  '<svg viewBox="0 0 24 24" width="11" height="11"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#0a0b0e"/></svg>';
 const chargerIcon = divIcon(
-  `<span style="display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#e2c47e;border:2px solid #fff;box-shadow:0 2px 6px rgba(13,18,38,.3)">${boltSvg}</span>`,
+  `<span style="display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#8fb3f0;border:2px solid #0a0b0e;box-shadow:0 2px 6px rgba(0,0,0,.55)">${boltSvg}</span>`,
   20
 );
 const recommendedIcon = divIcon(
-  `<span style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#d4b066;border:3px solid #0d1226;box-shadow:0 0 0 4px rgba(212,176,102,.35),0 4px 12px rgba(13,18,38,.4)">${boltSvg}</span>`,
+  `<span style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#8fb3f0;border:3px solid #0a0b0e;box-shadow:0 0 0 4px rgba(143,179,240,.35),0 4px 12px rgba(0,0,0,.6)">${boltSvg}</span>`,
   28
 );
 
@@ -109,8 +110,8 @@ export default function RouteMap({
         />
         {hasRoute && (
           <>
-            <Polyline positions={positions} pathOptions={{ color: '#ffffff', weight: 8, opacity: 0.95 }} />
-            <Polyline positions={positions} pathOptions={{ color: '#1e40af', weight: 4.5, opacity: 1 }} />
+            <Polyline positions={positions} pathOptions={{ color: '#0a0b0e', weight: 9, opacity: 0.9 }} />
+            <Polyline positions={positions} pathOptions={{ color: '#d6b670', weight: 4.5, opacity: 1 }} />
             <Marker position={positions[0]} icon={originIcon} />
             <Marker position={positions[positions.length - 1]} icon={destinationIcon} />
           </>
@@ -136,11 +137,11 @@ export default function RouteMap({
         <div className="absolute bottom-6 left-2 z-[500] flex flex-wrap gap-x-3 gap-y-1 rounded-md bg-surface/90 px-2.5 py-1.5 text-[11px] text-foreground shadow-[0_4px_12px_-4px_rgba(18,23,43,0.2)] backdrop-blur">
           {hasRoute && (
             <>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-[2.5px] border-primary bg-white" />Start</span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-white" />Destination</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-[2.5px] border-primary bg-background" />Start</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-background" />Destination</span>
             </>
           )}
-          {chargers.length > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#e2c47e]" />Charger</span>}
+          {chargers.length > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#8fb3f0]" />Charger</span>}
           {(stopIds.length > 0 || recommendedStop) && <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border-2 border-background-alt bg-[#d4b066]" />Planned stop</span>}
         </div>
       )}

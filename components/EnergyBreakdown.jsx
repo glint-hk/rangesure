@@ -5,35 +5,37 @@ import { InfoHint } from '@/components/ui/info-hint';
 // "Where the energy goes" — splits the trip's calibrated energy into the physical causes
 // the model computed (lib/energyModel.js), plus the learned correction, so the total on
 // screen is explained rather than just stated. Parts always add up to the total.
+// Segment colours: a categorical set validated (dataviz six-checks, adjacent pairs) against the dark
+// surface #15161b, in this fixed order: gold, teal, violet, rose, blue. Worst adjacent CVD ΔE 10.0.
 const PARTS = [
   {
     key: 'aero',
     label: 'Air resistance',
-    color: 'bg-primary',
+    color: 'bg-[#bc9540]',
     help: 'Pushing the truck through the air. Grows with the square of speed, and with any headwind.',
   },
   {
     key: 'rolling',
     label: 'Tyres on the road',
-    color: 'bg-[#5b7bd6]',
+    color: 'bg-[#2fa38f]',
     help: 'Rolling resistance. Grows with the total weight, so payload matters here. Higher on wet roads.',
   },
   {
     key: 'climbing',
     label: 'Climbing (after regen)',
-    color: 'bg-accent',
+    color: 'bg-[#9a7fe0]',
     help: 'Lifting the truck up hills, minus what regenerative braking recovers on the way down.',
   },
   {
     key: 'aux',
     label: 'AC and auxiliaries',
-    color: 'bg-[#8a93a8]',
+    color: 'bg-[#d45d8c]',
     help: 'Cabin cooling or heating and other on-board systems, over the trip time. Rises in very hot or cold weather.',
   },
   {
     key: 'correction',
     label: 'Learned correction',
-    color: 'bg-[#c9b38a]',
+    color: 'bg-[#5b86e0]',
     help: 'What 1,500 past trips show real trucks use beyond the physics estimate in conditions like these.',
   },
 ];

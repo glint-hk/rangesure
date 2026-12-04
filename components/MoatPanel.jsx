@@ -52,8 +52,8 @@ export default function MoatPanel({
         cx={cx}
         cy={cy}
         r={isHere ? 6 : 3.5}
-        fill={isHere ? 'var(--color-accent)' : 'var(--color-primary)'}
-        stroke="#fff"
+        fill={isHere ? 'var(--color-foreground)' : 'var(--color-primary)'}
+        stroke="var(--color-surface)"
         strokeWidth={isHere ? 2 : 1}
       />
     );
@@ -72,7 +72,7 @@ export default function MoatPanel({
       <div className="h-60 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 10, right: 16, bottom: 4, left: 0 }}>
-            <CartesianGrid stroke="#e2ddd1" strokeDasharray="3 3" vertical={false} />
+            <CartesianGrid stroke="#26272d" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="trips"
               type="number"
@@ -80,21 +80,21 @@ export default function MoatPanel({
               domain={[100, 50000]}
               ticks={[100, 500, 1500, 5000, 10000, 50000]}
               tickFormatter={fmtTrips}
-              tick={{ fontSize: 11, fill: '#475069' }}
-              stroke="#e2ddd1"
-              label={{ value: 'Logged trips on the corridor (log scale)', position: 'insideBottom', offset: -2, fontSize: 11, fill: '#475069' }}
+              tick={{ fontSize: 11, fill: '#9c978c' }}
+              stroke="#26272d"
+              label={{ value: 'Logged trips on the corridor (log scale)', position: 'insideBottom', offset: -2, fontSize: 11, fill: '#9c978c' }}
               height={36}
             />
             <YAxis
               tickFormatter={(v) => `₹${v.toFixed(1)}`}
-              tick={{ fontSize: 11, fill: '#475069' }}
-              stroke="#e2ddd1"
+              tick={{ fontSize: 11, fill: '#9c978c' }}
+              stroke="#26272d"
               width={52}
             />
             <Tooltip
               formatter={(value) => [`₹${fmtNum(value, 2)} per km`, 'Risk buffer']}
               labelFormatter={(label) => `${Number(label).toLocaleString('en-IN')} logged trips`}
-              contentStyle={{ borderRadius: 10, border: '1px solid #e2ddd1', background: '#ffffff', fontSize: 12 }}
+              contentStyle={{ borderRadius: 10, border: '1px solid #33343a', background: '#1c1d23', color: '#f3efe6', fontSize: 12 }}
             />
             {here && <ReferenceLine x={currentTrips} stroke="var(--color-accent)" strokeDasharray="4 4" />}
             <Line type="monotone" dataKey="buffer" stroke="var(--color-primary)" strokeWidth={2.5} dot={<Dot />} activeDot={{ r: 6 }} isAnimationActive={false} />
@@ -104,7 +104,7 @@ export default function MoatPanel({
 
       {here && (
         <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="h-2.5 w-2.5 rounded-full bg-accent" />
+          <span className="h-2.5 w-2.5 rounded-full bg-foreground" />
           This corridor today: {currentTrips.toLocaleString('en-IN')} trips, risk buffer ₹{fmtNum(here.buffer, 2)}/km
         </p>
       )}

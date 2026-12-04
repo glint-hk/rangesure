@@ -29,7 +29,7 @@ function clamp(value, field) {
 }
 
 const INPUT_CLASS =
-  'h-10 w-full rounded-lg border border-border bg-surface px-2.5 text-[13.5px] text-foreground shadow-[0_1px_1px_rgba(18,23,43,0.03)] outline-none transition-colors hover:border-[#d6d0c2] focus:border-accent/60 focus:ring-2 focus:ring-accent/20';
+  'h-10 w-full rounded-lg border border-border bg-background/70 px-2.5 text-[13.5px] text-foreground shadow-[0_1px_1px_rgba(18,23,43,0.03)] outline-none transition-colors hover:border-[#d6d0c2] focus:border-accent/60 focus:ring-2 focus:ring-accent/20';
 
 function Field({ label, hint, children }) {
   return (

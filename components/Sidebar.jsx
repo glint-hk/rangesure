@@ -31,7 +31,7 @@ export default function Sidebar({ active, onSelect }) {
   return (
     <>
       {/* Desktop sidebar — deep navy chrome with a gold active marker */}
-      <nav className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col overflow-hidden bg-background-alt px-3 py-6 text-white lg:flex">
+      <nav className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-background-alt px-3 py-6 text-white lg:flex">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(59,108,240,0.28),transparent_65%)]"

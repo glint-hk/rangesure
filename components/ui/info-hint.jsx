@@ -33,7 +33,7 @@ export function InfoHint({ children, label = 'What does this mean?', className, 
           sideOffset={6}
           collisionPadding={12}
           onOpenAutoFocus={(e) => e.preventDefault()}
-          className="z-50 max-w-[18rem] rounded-md bg-background-alt px-3 py-2 text-xs normal-case leading-relaxed tracking-normal text-white/90 shadow-[0_12px_32px_-8px_rgba(13,18,38,0.5)]"
+          className="z-50 max-w-[18rem] rounded-md border border-border bg-background-alt px-3 py-2 text-xs normal-case leading-relaxed tracking-normal text-white/90 shadow-[0_12px_32px_-8px_rgba(13,18,38,0.5)]"
         >
           {children}
         </PopoverPrimitive.Content>
