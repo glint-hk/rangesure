@@ -22,7 +22,7 @@ export async function POST(req) {
   try {
     const [start, end] = await Promise.all([geocodePlace(key, origin), geocodePlace(key, destination)]);
 
-    const dirRes = await fetch('https://api.openrouteservice.org/v2/directions/driving-hgv/geojson', {
+    const dirRes = await fetch('https://api.heigit.org/openrouteservice/v2/directions/driving-hgv/geojson', {
       method: 'POST',
       headers: {
         Authorization: key,
