@@ -4,3 +4,18 @@ node_modules
 .vercel
 .DS_Store
 __pycache__/
+
+# Env files other than the committed example
+.env
+.env.*
+!.env*.example
+
+# Next.js / build
+/out/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+
+# Logs / tooling
+*.log
+.claude/
