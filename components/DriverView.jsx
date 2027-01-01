@@ -338,9 +338,9 @@ export default function DriverView({ onNavigate }) {
       weatherFailed: run.weatherFailed,
       chargingFailed: run.chargingFailed,
       elevationMissing: run.elevationMissing,
-      arrival_soc_pct: result.arrival_soc_pct,
+      lowest_soc_pct: result.lowest_soc_pct,
       reserve_pct: vehicle.reserve_pct,
-      worstCaseArrivalPct: result.scenarios.worst.arrival_soc_pct,
+      worstCaseLowestPct: result.scenarios.worst.lowest_soc_pct,
     });
   }, [result, run, vehicle.reserve_pct]);
 

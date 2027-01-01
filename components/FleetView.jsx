@@ -91,7 +91,7 @@ export default function FleetView() {
         const params = vName === vehicle.name ? vehicle : { ...SHARED_PARAMS, ...VEHICLES.find((v) => v.name === vName), reserve_pct: vehicle.reserve_pct };
         const payload = Math.min(row.payload, params.payload_max_kg);
         const r = computeTrip({ routeData: row.route, samples: row.samples, payloadKg: payload, batteryPct: row.battery, tariff, params });
-        const marginPts = r.arrival_soc_pct - params.reserve_pct;
+        const marginPts = r.lowest_soc_pct - params.reserve_pct;
         const status = marginPts < 0 ? 'charge' : marginPts <= TIGHT_MARGIN_PTS ? 'tight' : 'ok';
 
         const corridorTrips = getCorridorTrips(row.origin, row.destination);

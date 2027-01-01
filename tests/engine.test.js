@@ -94,6 +94,42 @@ describe('planChargingStops', () => {
   });
 });
 
+describe('a route over a pass', () => {
+  // 60 km up to 1,800 m and 60 km back down: the lowest battery is at the top, not on arrival
+  const pass = (() => {
+    const km = 120;
+    const coordinates = Array.from({ length: 601 }, (_, i) => {
+      const f = i / 600;
+      return [75 + (km * f) / KM_PER_DEG, 20, 1800 * (1 - Math.abs(2 * f - 1))];
+    });
+    return { coordinates, distance_m: km * 1000, duration_s: (km / 40) * 3600 };
+  })();
+  const over = (batteryPct) => computeTrip({ routeData: pass, payloadKg: 5000, batteryPct, tariff: 8.5, params: DEFAULT_VEHICLE });
+  const full = over(100);
+  const needAtTop = 100 - full.lowest_soc_pct;
+  const needOnArrival = 100 - full.arrival_soc_pct;
+  // Enough to arrive above the 10% reserve, not enough to stay above it at the top
+  const start = 10 + (needAtTop + needOnArrival) / 2;
+
+  it('uses more on the way than it does by the end', () => {
+    expect(needAtTop).toBeGreaterThan(needOnArrival + 1);
+  });
+
+  it('is not called fine when the reserve is used at the top', () => {
+    const r = over(start);
+    expect(r.arrival_soc_pct).toBeGreaterThan(10);
+    expect(r.lowest_soc_pct).toBeLessThan(10);
+    expect(plan(r, [], start)).toMatchObject({ status: 'infeasible' });
+    expect(plan(r, [], start).reserve_hit_km).toBeLessThan(61);
+  });
+
+  it('charges before the climb when there is a charger', () => {
+    const p = plan(over(start), [chargerAt(10)], start);
+    expect(p.status).toBe('needs-stop');
+    expect(p.stops[0].depart_soc_pct).toBeGreaterThan(start - 20);
+  });
+});
+
 describe('priceGuarantee', () => {
   const args = { expected_kwh_per_km: 0.95, best_kwh_per_km: 0.85, worst_kwh_per_km: 1.15, tariff: 8.5, guarantee_pct: 96, corridor_trips: 1500 };
 
