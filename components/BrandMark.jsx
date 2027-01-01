@@ -42,7 +42,7 @@ export function BrandLockup({ className, compact = false, tone = 'light' }) {
         </div>
         <div
           className={cn(
-            'mt-1 text-[11px] font-semibold uppercase tracking-[0.2em]',
+            'mt-1 text-xs font-semibold uppercase tracking-[0.14em]',
             dark ? 'text-white/60' : 'text-muted-foreground'
           )}
         >

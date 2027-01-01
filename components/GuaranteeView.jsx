@@ -187,7 +187,7 @@ export default function GuaranteeView({ onNavigate, active = true }) {
 
         <div className="flex flex-col gap-4">
           <Card className="p-6">
-            <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               What the price is made of (₹ per km)
             </h2>
             <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-raised">

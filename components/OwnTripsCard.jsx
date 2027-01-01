@@ -24,7 +24,7 @@ export default function OwnTripsCard({ trips }) {
 
   return (
     <Card className="mb-4 p-5">
-      <div className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
+      <div className="flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-accent">
         Estimates against your real trips
         <InfoHint label="How does this work?">
           The battery used on each trip is compared with what was estimated. After {MIN_OWN_TRIPS} trips with the same truck, new

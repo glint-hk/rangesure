@@ -13,7 +13,7 @@ export function Field({ label, hint, className, children }) {
   const id = useId();
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <span className="flex items-center gap-1 text-[12px] font-medium text-foreground">
+      <span className="flex items-center gap-1 text-[13px] font-medium text-foreground">
         <label htmlFor={id}>{label}</label>
         {hint && <InfoHint label={`About ${label}`}>{hint}</InfoHint>}
       </span>

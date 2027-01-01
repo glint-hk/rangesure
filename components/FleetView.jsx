@@ -285,7 +285,7 @@ export default function FleetView() {
 
       {validRows.length > 0 && (
         <Card className="mb-4 p-5">
-          <h2 className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <h2 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             Guarantee book at a {HOUSE_GUARANTEE_PCT}% guarantee level
             <InfoHint label="What is the guarantee book?">

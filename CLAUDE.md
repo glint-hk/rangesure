@@ -52,7 +52,7 @@ is NOT tuned to fake any number. See `CALIBRATION_TARGET_KWH_PER_KM` in `DriverV
 - Checks: `npm run lint`, `npm test` (vitest, `tests/`), `npm run build`.
 - Env vars are SERVER-ONLY (no NEXT_PUBLIC_ prefix): ORS_KEY, OCM_KEY, GEMINI_API_KEY.
 - The energy model (lib/energyModel.js) is PURE (no fetch) and runs client-side, as are
-  lib/segments.js, lib/scenarios.js, lib/calibration.js, lib/ownTrips.js, lib/governance.js, lib/chargingPlan.js and
+  lib/segments.js, lib/scenarios.js, lib/calibration.js, lib/ownTrips.js, lib/governance.js, lib/chargingPlan.js, lib/compareTrucks.js and
   lib/tripEngine.js. **`lib/tripEngine.js`'s `computeTrip()` is the ONE trip pipeline** (segments →
   best/expected/worst physics → calibration → energy breakdown) used by BOTH Plan Trip and Fleet, so
   the same route gives the same numbers on both screens. Don't fork the maths into a view.
@@ -123,6 +123,10 @@ Trip, Guarantee, Trips, Fleet, Charging, Reports, Settings.
    percentage — the old "85–91%" was a hardcoded constant and has been removed. Every run is logged
    to trip history with `outcome` ('no-stop' | 'stops' | 'not-possible'), stop count and the
    POST-CHARGING arrival %, and pushed to `lib/lastTripContext.jsx` (incl. payload) for Guarantee.
+   Below the result, `CompareTrucks.jsx` runs the same trip for every truck class (`lib/compareTrucks.js`, same engine and
+   charging planner, so the chosen truck's card always matches the verdict): stops, ₹/km, ₹ per tonne-km, arrival %, and
+   the starting charge that stays above the reserve without a stop even in the WORST scenario. Choosing a truck there
+   selects it for the trip.
 2. **Guarantee** — the commercial hero screen (see Route Guarantee section below). Reuses the
    last Plan Trip calculation's numbers via `lib/lastTripContext.jsx`; shows an empty state
    ("compute a trip on Plan Trip first") if nothing has been run yet.

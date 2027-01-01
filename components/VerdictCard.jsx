@@ -55,7 +55,7 @@ function ArrivalBand({ band }) {
           style={{ left: `${reserve}%` }}
         />
       </div>
-      <div className="relative mt-1 h-4 text-[11px] text-muted-foreground">
+      <div className="relative mt-1 h-4 text-xs text-muted-foreground">
         <span className="absolute whitespace-nowrap text-danger" style={{ left: `${reserve}%` }}>
           ← {reserve}% reserve
         </span>
@@ -71,7 +71,7 @@ function StopList({ stops }) {
       {stops.map((s, i) => (
         <li key={i} className="rounded-lg border border-border bg-surface-raised px-3.5 py-3">
           <div className="flex items-start gap-2.5">
-            <span className="tabular mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+            <span className="tabular mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
               {i + 1}
             </span>
             <div className="min-w-0 flex-1">
@@ -81,7 +81,7 @@ function StopList({ stops }) {
                 {s.detour_km >= 0.5 ? ` · ${s.detour_km.toFixed(1)} km off the route` : ' · on the route'}
                 {s.charger.town ? ` · ${s.charger.town}` : ''}
               </div>
-              <div className="tabular mt-1.5 text-[12.5px] text-foreground">
+              <div className="tabular mt-1.5 text-[13px] text-foreground">
                 Arrive with {clampPct(s.arrival_soc_pct)}%, charge to {clampPct(s.depart_soc_pct)}%
                 {s.charge_minutes ? ` · about ${fmtDuration(s.charge_minutes)}` : ''}
                 {s.power_kw ? ` at ${Math.round(s.power_kw)} kW` : ''}
@@ -114,7 +114,7 @@ export default function VerdictCard({
     <Card className="relative overflow-hidden p-6 shadow-[0_1px_1px_rgba(18,23,43,0.03),0_12px_32px_-14px_rgba(18,23,43,0.22)]">
       <span className={cn('absolute inset-x-0 top-0 h-[3px]', s.strip)} aria-hidden="true" />
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Verdict</span>
+        <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Verdict</span>
         {confidence && (
           <span className="flex items-center gap-1">
             <Badge variant={CONFIDENCE_BADGE[confidence.level]}>{confidence.label}</Badge>
@@ -139,7 +139,7 @@ export default function VerdictCard({
       </div>
 
       {reasons.length > 0 && (
-        <ul className="mt-4 space-y-1.5 rounded-lg border border-warning/25 bg-warning/[0.06] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-foreground">
+        <ul className="mt-4 space-y-1.5 rounded-lg border border-warning/25 bg-warning/[0.06] px-3.5 py-2.5 text-[13px] leading-relaxed text-foreground">
           {reasons.map((r, i) => (
             <li key={i} className="flex gap-2">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
@@ -153,7 +153,7 @@ export default function VerdictCard({
       {stops?.length > 0 && <StopList stops={stops} />}
 
       {climb && (
-        <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-accent/25 bg-accent-soft/60 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-foreground">
+        <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-accent/25 bg-accent-soft/60 px-3.5 py-2.5 text-[13px] leading-relaxed text-foreground">
           <Mountain className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={1.75} aria-hidden="true" />
           <span className="break-words">
             <span className="font-medium">Biggest climb{climb.name ? ` near ${climb.name}` : ''}:</span>{' '}
@@ -165,9 +165,9 @@ export default function VerdictCard({
       )}
 
       {timing && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-3 text-[12.5px] text-foreground">
-          <Clock className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-3 text-[13px] text-foreground">
           <span className="tabular">
+            <Clock className="mr-2 inline h-4 w-4 align-[-3px] text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
             {fmtDuration(timing.drive_min)} driving
             {timing.charge_min > 0 ? ` + ${fmtDuration(timing.charge_min)} charging` : ''}
             {timing.charge_min > 0 ? (

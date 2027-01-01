@@ -33,7 +33,7 @@ export default function AiModelPanel() {
           className="absolute bottom-full right-0 z-20 mb-2 w-[min(360px,90vw)] rounded-xl border border-border bg-surface p-4 shadow-[0_16px_40px_-12px_rgba(18,23,43,0.3)]"
         >
           <div className="mb-1 text-sm font-semibold text-foreground">Learned correction model</div>
-          <p className="mb-2.5 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mb-2.5 text-xs leading-relaxed text-muted-foreground">
             A simple, transparent model (linear regression) fitted on {CALIBRATION_TRAINED_ON.toLocaleString()}{' '}
             past trips. It learns how much real energy use differed from the physics estimate, and predicts a
             correction factor for each new trip. A positive weight means that feature pushes energy use up. The

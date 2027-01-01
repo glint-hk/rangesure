@@ -11,7 +11,7 @@ export default function MetricTile({ label, value, unit, trend, hint, tone, clas
   return (
     <Card className={cn('relative min-w-0 overflow-hidden p-4', className)}>
       <div className="flex items-start justify-between gap-2">
-        <div className="text-[11px] font-semibold uppercase leading-[1.25] tracking-[0.1em] text-muted-foreground">
+        <div className="text-xs font-semibold uppercase leading-[1.25] tracking-[0.1em] text-muted-foreground">
           {label}
         </div>
         {hint && (

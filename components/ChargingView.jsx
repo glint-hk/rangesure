@@ -162,7 +162,7 @@ export default function ChargingView() {
                 {s.distance_km != null ? `${s.distance_km.toFixed(1)} km away` : ''}
                 {s.town ? ` · ${s.town}` : ''}
               </div>
-              <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
+              <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs">
                 <span className="rounded bg-surface-raised px-1.5 py-0.5 text-foreground">
                   {s.max_power_kw ? `Up to ${Math.round(s.max_power_kw)} kW` : 'Power not listed'}
                 </span>

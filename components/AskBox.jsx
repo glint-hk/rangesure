@@ -69,7 +69,7 @@ export default function AskBox({ result, chargePlan }) {
 
   return (
     <div className="mt-4 border-t border-border pt-4">
-      <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      <div className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         Ask about this trip
       </div>
       <p className="mb-2 text-xs text-muted-foreground">

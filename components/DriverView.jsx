@@ -12,11 +12,12 @@ import {
   Check,
   RefreshCw,
 } from 'lucide-react';
-import { DEFAULT_TARIFF, VEHICLES } from '@/config';
+import { DEFAULT_TARIFF, SHARED_PARAMS, VEHICLES } from '@/config';
 import { buildSegments, findSteepestClimb } from '@/lib/segments';
 import { computeTrip, weatherPoints, chargerSearch } from '@/lib/tripEngine';
 import { assessConfidence, CONFIDENCE_COPY } from '@/lib/governance';
 import { planChargingStops } from '@/lib/chargingPlan';
+import { compareTrucks } from '@/lib/compareTrucks';
 import { fmtNum } from '@/lib/format';
 import { TARIFF_MAX } from '@/lib/savedState';
 import { ownCorrection, truckKey } from '@/lib/ownTrips';
@@ -37,6 +38,7 @@ import AiModelPanel from './AiModelPanel';
 import AskBox from './AskBox';
 import CohortAnomalyBanner from './CohortAnomalyBanner';
 import EnergyBreakdown from './EnergyBreakdown';
+import CompareTrucks from './CompareTrucks';
 
 const RouteMap = dynamic(() => import('./RouteMap'), { ssr: false });
 
@@ -115,7 +117,7 @@ function ProgressCard({ stage }) {
   const activeIdx = STAGES.findIndex((s) => s.key === stage);
   return (
     <Card className="p-5" role="status">
-      <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Working it out</div>
+      <div className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-accent">Working it out</div>
       <ol className="space-y-3">
         {STAGES.map((s, i) => {
           const done = i < activeIdx;
@@ -136,7 +138,7 @@ function ProgressCard({ stage }) {
                 ) : active ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                  <span className="tabular text-[11px]">{i + 1}</span>
+                  <span className="tabular text-xs">{i + 1}</span>
                 )}
               </span>
               <span className={active ? 'font-medium text-foreground' : done ? 'text-foreground' : 'text-muted-foreground'}>
@@ -345,6 +347,24 @@ export default function DriverView({ onNavigate }) {
     });
   }, [result, run, vehicle.battery_kWh, vehicle.reserve_pct, battery, chargerKW]);
 
+  const trucks = useMemo(
+    () =>
+      run &&
+      compareTrucks({
+        // The chosen truck with the user's own settings; the others as configured, with the same reserve
+        trucks: VEHICLES.map((v) => (v.name === vehicle.name ? vehicle : { ...SHARED_PARAMS, ...v, reserve_pct: vehicle.reserve_pct })),
+        routeData: run.route,
+        samples: run.samples,
+        chargers: run.chargers,
+        payloadKg: payload,
+        batteryPct: battery,
+        tariff,
+        chargerKW,
+        trips,
+      }),
+    [run, payload, battery, tariff, vehicle, chargerKW, trips]
+  );
+
   const governance = useMemo(() => {
     if (!result) return null;
     return assessConfidence({
@@ -497,7 +517,7 @@ export default function DriverView({ onNavigate }) {
   const inputsForm = (
     <div className="flex flex-col gap-4">
       <div>
-        <div className="mb-2 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+        <div className="mb-2 flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           Try an example
           <InfoHint label="About the examples">
             Each example fills in the form and runs it straight away. Mumbai → Pune is a full-battery trip over the
@@ -571,7 +591,7 @@ export default function DriverView({ onNavigate }) {
             />
           )}
         </Field>
-        <Field label="Battery at start (%)" hint="How full the battery is when the truck sets off.">
+        <Field label="Start battery (%)" hint="How full the battery is when the truck sets off.">
           {(id) => <NumberInput id={id} inputMode="numeric" min={0} max={100} value={battery} onValue={setBattery} />}
         </Field>
       </div>
@@ -634,7 +654,7 @@ export default function DriverView({ onNavigate }) {
   // "How we worked it out" — rendered once and placed by layout (see useIsDesktop).
   const tripPlanCard = result && (
     <Card className="p-5">
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">How we worked it out</h3>
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-accent">How we worked it out</h3>
       <div className="mb-4 rounded-lg border border-border bg-surface-raised px-3.5 py-3 text-[13px] leading-relaxed text-foreground">
         <div className="flex flex-wrap items-baseline gap-x-1.5">
           Physics estimate <span className="tabular font-semibold">{result.physics_kWh_per_km.toFixed(2)}</span>
@@ -660,7 +680,7 @@ export default function DriverView({ onNavigate }) {
       <EnergyBreakdown breakdown={result.breakdown_kwh} totalKwh={result.total_kWh} />
 
       <div className="mt-5">
-        <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Driver notes</div>
+        <div className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Driver notes</div>
         <GuidancePanel result={result} chargePlan={chargePlan} climb={climb} samples={run.samples} chargersUnknown={run.chargingFailed} />
       </div>
 
@@ -676,7 +696,7 @@ export default function DriverView({ onNavigate }) {
     <div className="mx-auto max-w-7xl">
       <header className="mb-7 flex flex-col gap-2.5 border-b border-border pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
             <span className="h-px w-6 bg-accent/60" />
             AI trip intelligence for electric trucks
           </div>
@@ -685,7 +705,7 @@ export default function DriverView({ onNavigate }) {
           </h1>
         </div>
         <p className="max-w-md text-[13px] leading-relaxed text-muted-foreground lg:text-right">
-          Enter a trip on the left. We read the real truck route, its hills, live weather and chargers along the way,
+          Enter a trip. We read the real truck route, its hills, live weather and chargers along the way,
           then tell you whether the battery lasts, where to charge, and the cost per km.
         </p>
       </header>
@@ -695,15 +715,15 @@ export default function DriverView({ onNavigate }) {
           <Card className="p-5">
             <div className="mb-4 flex items-baseline justify-between">
               <h2 className="font-display text-[22px] font-semibold leading-none text-foreground">Your trip</h2>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Step 1</span>
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Step 1</span>
             </div>
             {inputsForm}
           </Card>
-          {isDesktop && tripPlanCard}
         </div>
 
-        {/* Mobile order: verdict + numbers, map, explanation. Desktop: map is the centre pane. */}
-        <div className="order-2 h-[320px] overflow-hidden rounded-xl border border-border shadow-[0_1px_1px_rgba(18,23,43,0.03),0_8px_24px_-12px_rgba(18,23,43,0.15)] lg:order-none lg:h-[600px]">
+        {/* Mobile order: verdict + numbers, map, explanation. Desktop: map is the centre pane, with the explanation under it. */}
+        <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-none">
+        <div className="h-[320px] overflow-hidden rounded-xl border border-border shadow-[0_1px_1px_rgba(18,23,43,0.03),0_8px_24px_-12px_rgba(18,23,43,0.15)] lg:h-[600px]">
           <RouteMap
             positions={positions}
             distanceKm={result?.dist_km ?? 0}
@@ -712,6 +732,8 @@ export default function DriverView({ onNavigate }) {
             emptyLabel={loading ? 'Planning the route…' : 'Your route will appear here'}
           />
         </div>
+        {isDesktop && tripPlanCard}
+        </div>
 
         <div className="order-1 flex flex-col gap-4 lg:order-none">
           {loading && <ProgressCard stage={stage} />}
@@ -719,7 +741,7 @@ export default function DriverView({ onNavigate }) {
           {!run && !loading && (
             <Card className="overflow-hidden">
               <div className="border-b border-border bg-surface-raised px-5 py-4">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">How it works</div>
+                <div className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">How it works</div>
                 <h2 className="font-display mt-1 text-[22px] font-semibold leading-tight text-foreground">
                   From route to guaranteed price in three steps
                 </h2>
@@ -733,13 +755,13 @@ export default function DriverView({ onNavigate }) {
                   <li key={title} className="flex gap-3.5">
                     <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-primary shadow-[0_1px_1px_rgba(18,23,43,0.04)]">
                       <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                      <span className="tabular absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-background-alt text-[10px] font-semibold text-[#e2c47e]">
+                      <span className="tabular absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-background-alt text-xs font-semibold text-[#e2c47e]">
                         {i + 1}
                       </span>
                     </span>
                     <div>
                       <div className="text-[13.5px] font-medium text-foreground">{title}</div>
-                      <div className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">{text}</div>
+                      <div className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{text}</div>
                     </div>
                   </li>
                 ))}
@@ -757,7 +779,7 @@ export default function DriverView({ onNavigate }) {
 
           {result && !loading && (
             <>
-              <div className="text-[12.5px] text-muted-foreground">
+              <div className="text-[13px] text-muted-foreground">
                 <span className="font-medium text-foreground">
                   {run.origin} → {run.destination}
                 </span>{' '}
@@ -780,7 +802,7 @@ export default function DriverView({ onNavigate }) {
                   className="group flex w-full items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3.5 text-left transition-colors hover:bg-primary/[0.08]"
                 >
                   <span>
-                    <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">Next step</span>
+                    <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-primary">Next step</span>
                     <span className="mt-0.5 block text-[13.5px] font-medium text-foreground">
                       Turn this trip into a guaranteed price per km
                     </span>
@@ -789,7 +811,7 @@ export default function DriverView({ onNavigate }) {
                 </button>
               )}
               {onNavigate && (
-                <p className="px-1 text-[12.5px] leading-relaxed text-muted-foreground">
+                <p className="px-1 text-[13px] leading-relaxed text-muted-foreground">
                   Driven it?{' '}
                   <button type="button" onClick={() => onNavigate('trips')} className="font-medium text-primary underline-offset-2 hover:underline">
                     Add the battery level you arrived with
@@ -801,6 +823,11 @@ export default function DriverView({ onNavigate }) {
             </>
           )}
         </div>
+        {trucks && !loading && (
+          <div className="order-3 lg:order-none lg:col-span-3">
+            <CompareTrucks trucks={trucks} selected={vehicle.name} payloadKg={payload} batteryPct={battery} reservePct={reserve} chargersUnknown={run.chargingFailed} onSelect={handleVehicleChange} />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -41,7 +41,7 @@ export default function Sidebar({ active, onSelect }) {
         <div className="relative flex flex-col gap-6">
           {NAV_GROUPS.map((group) => (
             <div key={group.label}>
-              <div className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/55">
+              <div className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-[0.14em] text-white/55">
                 {group.label}
               </div>
               <ul className="flex flex-col gap-0.5">
@@ -83,12 +83,12 @@ export default function Sidebar({ active, onSelect }) {
           rel="noopener noreferrer"
           className="group relative mt-auto block rounded-lg border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-[#c9a24f]/40"
         >
-          <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#d4b066]">AI proof of concept</div>
-          <div className="mt-2 text-[12.5px] leading-relaxed text-white/85">
+          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[#d4b066]">AI proof of concept</div>
+          <div className="mt-2 text-[13px] leading-relaxed text-white/85">
             Created by <span className="font-medium text-white">Hrishikesh Kumar</span> for{' '}
             <span className="font-medium text-white">Dyaus Advisory</span>
           </div>
-          <div className="mt-2.5 flex items-center gap-1 text-[11px] font-medium text-white/60 group-hover:text-[#e2c47e]">
+          <div className="mt-2.5 flex items-center gap-1 text-xs font-medium text-white/60 group-hover:text-[#e2c47e]">
             dyausadvisory.live <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
           </div>
         </a>
@@ -101,7 +101,7 @@ export default function Sidebar({ active, onSelect }) {
           href={DYAUS_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-md border border-white/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70"
+          className="rounded-md border border-white/15 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white/70"
         >
           Dyaus
         </a>
@@ -119,7 +119,7 @@ export default function Sidebar({ active, onSelect }) {
               onClick={() => onSelect(item.key)}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'relative flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-white/65',
+                'relative flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium tracking-tight text-white/65',
                 isActive && 'text-white'
               )}
             >

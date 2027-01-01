@@ -17,7 +17,7 @@ export function CardHeader({ className, ...props }) {
 }
 
 export function CardTitle({ className, ...props }) {
-  return <h3 className={cn('text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground', className)} {...props} />;
+  return <h3 className={cn('text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground', className)} {...props} />;
 }
 
 export function CardDescription({ className, ...props }) {

@@ -86,11 +86,11 @@ export default function RouteMap({
     // straight onto <body>.
     <div style={{ position: 'relative', height: '100%', width: '100%', isolation: 'isolate' }}>
       {hasRoute ? (
-        <div className="tabular absolute right-3 top-3 z-[500] flex items-center gap-2 rounded-md bg-background-alt/90 px-3 py-1.5 text-[11px] font-medium tracking-wide text-white shadow-[0_8px_24px_-8px_rgba(13,18,38,0.5)] backdrop-blur">
+        <div className="tabular absolute right-3 top-3 z-[500] flex items-center gap-2 rounded-md bg-background-alt/90 px-3 py-1.5 text-xs font-medium tracking-wide text-white shadow-[0_8px_24px_-8px_rgba(13,18,38,0.5)] backdrop-blur">
           <span className="h-1.5 w-1.5 rounded-full bg-[#d4b066]" />Truck route · {Math.round(distanceKm)} km
         </div>
       ) : (
-        <div className="absolute right-3 top-3 z-[500] rounded-md border border-border bg-surface/90 px-3 py-1.5 text-[11px] font-medium text-muted-foreground shadow-[0_4px_12px_-4px_rgba(18,23,43,0.15)] backdrop-blur">
+        <div className="absolute right-3 top-3 z-[500] rounded-md border border-border bg-surface/90 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-[0_4px_12px_-4px_rgba(18,23,43,0.15)] backdrop-blur">
           {chargers.length > 0 ? `${chargers.length} charger${chargers.length === 1 ? '' : 's'} found` : emptyLabel}
         </div>
       )}
@@ -126,7 +126,7 @@ export default function RouteMap({
         <ViewController routePositions={positions} chargerPositions={chargerPositions} centerFallback={center} />
       </MapContainer>
       {(hasRoute || chargers.length > 0) && (
-        <div className="absolute bottom-6 left-2 z-[500] flex flex-wrap gap-x-3 gap-y-1 rounded-md bg-surface/90 px-2.5 py-1.5 text-[11px] text-foreground shadow-[0_4px_12px_-4px_rgba(18,23,43,0.2)] backdrop-blur">
+        <div className="absolute bottom-6 left-2 z-[500] flex flex-wrap gap-x-3 gap-y-1 rounded-md bg-surface/90 px-2.5 py-1.5 text-xs text-foreground shadow-[0_4px_12px_-4px_rgba(18,23,43,0.2)] backdrop-blur">
           {hasRoute && (
             <>
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-[2.5px] border-primary bg-background" />Start</span>

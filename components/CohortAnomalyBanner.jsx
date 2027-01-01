@@ -13,7 +13,7 @@ export default function CohortAnomalyBanner({ vehicleName, expectedKwhPerKm, cla
 
   return (
     <div
-      className={`flex items-start gap-2.5 rounded-lg border border-accent/25 border-l-[3px] border-l-accent bg-accent-soft/70 px-3.5 py-3 text-[12.5px] leading-relaxed text-foreground ${className || ''}`}
+      className={`flex items-start gap-2.5 rounded-lg border border-accent/25 border-l-[3px] border-l-accent bg-accent-soft/70 px-3.5 py-3 text-[13px] leading-relaxed text-foreground ${className || ''}`}
     >
       <Activity className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={1.75} aria-hidden="true" />
       <span>

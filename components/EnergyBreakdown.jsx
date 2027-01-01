@@ -49,7 +49,7 @@ export default function EnergyBreakdown({ breakdown, totalKwh }) {
 
   return (
     <div>
-      <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         Where the energy goes
         <InfoHint label="How is the energy split?">
           The physics model adds up the force needed on every stretch of road, using real elevation, live
