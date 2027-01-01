@@ -19,6 +19,7 @@ import { assessConfidence, CONFIDENCE_COPY } from '@/lib/governance';
 import { planChargingStops } from '@/lib/chargingPlan';
 import { fmtNum } from '@/lib/format';
 import { TARIFF_MAX } from '@/lib/savedState';
+import { ownCorrection, truckKey } from '@/lib/ownTrips';
 import { useSettings } from '@/lib/settingsContext';
 import { useTripHistory } from '@/lib/tripHistoryContext';
 import { useLastTrip } from '@/lib/lastTripContext';
@@ -152,7 +153,8 @@ function ProgressCard({ stage }) {
 
 export default function DriverView({ onNavigate }) {
   const { vehicle, tariff: settingsTariff, selectVehicle, chargerKW } = useSettings();
-  const { addTrip } = useTripHistory();
+  const { trips, addTrip } = useTripHistory();
+  const own = useMemo(() => ownCorrection(trips, vehicle), [trips, vehicle]);
   const { setLastTrip } = useLastTrip();
   const isDesktop = useIsDesktop();
 
@@ -247,6 +249,7 @@ export default function DriverView({ onNavigate }) {
         batteryPct: trip.battery,
         tariff: trip.tariff,
         params: vehicle,
+        ownFactor: own.factor,
       });
       const plan = planChargingStops({
         perSeg: r.perSeg,
@@ -257,6 +260,9 @@ export default function DriverView({ onNavigate }) {
         reservePct: vehicle.reserve_pct,
         chargerKW,
       });
+
+      // The truck also drives to each planned charger and back.
+      const driven_km = r.dist_km + plan.stops.reduce((a, s) => a + 2 * s.detour_km, 0);
 
       setOrigin(trip.origin);
       setDestination(trip.destination);
@@ -275,6 +281,12 @@ export default function DriverView({ onNavigate }) {
         outcome: plan.status === 'ok' ? 'no-stop' : plan.status === 'needs-stop' ? 'stops' : nextRun.chargingFailed ? 'unknown' : 'not-possible',
         stops: plan.stops.length,
         arrival_soc_pct: plan.final_arrival_soc_pct,
+        // For comparing with the real arrival battery later (lib/ownTrips.js)
+        truckKey: truckKey(vehicle),
+        battery_kWh: vehicle.battery_kWh,
+        model_kWh: r.model_kWh_per_km * driven_km,
+        expected_kWh: r.kWh_per_km * driven_km,
+        planned_charge_kWh: plan.stops.reduce((a, s) => a + s.charge_kwh, 0),
       });
     } catch (err) {
       if (stale()) return;
@@ -316,8 +328,9 @@ export default function DriverView({ onNavigate }) {
       batteryPct: battery,
       tariff,
       params: vehicle,
+      ownFactor: own.factor,
     });
-  }, [run, payload, battery, tariff, vehicle]);
+  }, [run, payload, battery, tariff, vehicle, own.factor]);
 
   const chargePlan = useMemo(() => {
     if (!result) return null;
@@ -629,11 +642,19 @@ export default function DriverView({ onNavigate }) {
           AI-calibrated <span className="tabular font-semibold text-primary">{result.kWh_per_km.toFixed(2)}</span> kWh/km
           <InfoHint label="Physics vs calibrated">
             The physics model calculates the energy from forces on every stretch of road. A learned correction,
-            fitted on {result.calibration_trained_on.toLocaleString()} past trips, then adjusts for what physics
+            fitted on {result.calibration_trained_on.toLocaleString()} simulated past trips, then adjusts for what physics
             misses in practice. The calibrated figure is the one used everywhere else.
           </InfoHint>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{result.calibration_note}</p>
+        {own.factor !== 1 && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            It also includes what your own {own.trips} recorded trips with this truck showed:{' '}
+            {Math.abs(own.factor - 1) < 0.005
+              ? 'no real difference.'
+              : `${Math.round(Math.abs(own.factor - 1) * 100)}% ${own.factor > 1 ? 'more' : 'less'} energy than the model expected.`}
+          </p>
+        )}
       </div>
 
       <EnergyBreakdown breakdown={result.breakdown_kwh} totalKwh={result.total_kWh} />
@@ -766,6 +787,15 @@ export default function DriverView({ onNavigate }) {
                   </span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                 </button>
+              )}
+              {onNavigate && (
+                <p className="px-1 text-[12.5px] leading-relaxed text-muted-foreground">
+                  Driven it?{' '}
+                  <button type="button" onClick={() => onNavigate('trips')} className="font-medium text-primary underline-offset-2 hover:underline">
+                    Add the battery level you arrived with
+                  </button>{' '}
+                  and future estimates learn from your real trips.
+                </p>
               )}
               {!isDesktop && tripPlanCard}
             </>

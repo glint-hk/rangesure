@@ -5,6 +5,8 @@ import { VEHICLES, SHARED_PARAMS, BASELINE_TRIPS } from '@/config';
 import { computeTrip, weatherPoints } from '@/lib/tripEngine';
 import { priceGuarantee, estimateTripsToUnderwrite } from '@/lib/guarantee';
 import { getCorridorTrips, getCorridorKey } from '@/data/corridors';
+import { ownCorrection } from '@/lib/ownTrips';
+import { useTripHistory } from '@/lib/tripHistoryContext';
 import { useSettings } from '@/lib/settingsContext';
 import { fmtNum, fmtRound } from '@/lib/format';
 import { Button } from '@/components/ui/button';
@@ -44,6 +46,7 @@ async function postJson(url, body) {
 
 export default function FleetView() {
   const { vehicle, tariff, selectVehicle, margin, disruptionCostPerKm } = useSettings();
+  const { trips } = useTripHistory();
   const [rows, setRows] = useState([]); // { ...trip, route, samples, error }
   const [rowVehicleNames, setRowVehicleNames] = useState({}); // truck -> vehicle override
   const [loading, setLoading] = useState(false);
@@ -90,7 +93,7 @@ export default function FleetView() {
         const vName = rowVehicleNames[row.truck] || vehicle.name;
         const params = vName === vehicle.name ? vehicle : { ...SHARED_PARAMS, ...VEHICLES.find((v) => v.name === vName), reserve_pct: vehicle.reserve_pct };
         const payload = Math.min(row.payload, params.payload_max_kg);
-        const r = computeTrip({ routeData: row.route, samples: row.samples, payloadKg: payload, batteryPct: row.battery, tariff, params });
+        const r = computeTrip({ routeData: row.route, samples: row.samples, payloadKg: payload, batteryPct: row.battery, tariff, params, ownFactor: ownCorrection(trips, params).factor });
         const marginPts = r.lowest_soc_pct - params.reserve_pct;
         const status = marginPts < 0 ? 'charge' : marginPts <= TIGHT_MARGIN_PTS ? 'tight' : 'ok';
 
@@ -129,7 +132,7 @@ export default function FleetView() {
           tripsNeeded: guarantee.underwritable ? null : estimateTripsToUnderwrite(guaranteeArgs),
         };
       }),
-    [rows, rowVehicleNames, vehicle, tariff, margin, disruptionCostPerKm]
+    [rows, rowVehicleNames, vehicle, tariff, margin, disruptionCostPerKm, trips]
   );
 
   const toggleSort = (key) => {

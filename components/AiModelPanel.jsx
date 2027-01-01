@@ -37,7 +37,8 @@ export default function AiModelPanel() {
             A simple, transparent model (linear regression) fitted on {CALIBRATION_TRAINED_ON.toLocaleString()}{' '}
             past trips. It learns how much real energy use differed from the physics estimate, and predicts a
             correction factor for each new trip. A positive weight means that feature pushes energy use up. The
-            trip history is simulated here, standing in for a real fleet&apos;s telematics.
+            trip history is simulated here, standing in for a real fleet&apos;s telematics. Arrival
+            readings you add in Trip history are real, and adjust the result separately for each truck.
           </p>
           <table className="mb-1 w-full border-collapse text-xs">
             <tbody>

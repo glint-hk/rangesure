@@ -16,7 +16,7 @@ export default function AppFooter() {
         </a>
       </div>
       <p className="mt-2 max-w-3xl leading-relaxed">
-        Illustrative prototype. Routes, elevation, weather and chargers are live; trip history and corridor
+        Illustrative prototype. Routes, elevation, weather and chargers are live; the built-in trip history and corridor
         volumes are synthetic, and the Route Guarantee is an illustrative underwriting model, not an actuarial one.
       </p>
     </footer>

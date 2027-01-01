@@ -1,5 +1,6 @@
 'use client';
 import { readTrips } from './savedState';
+import { trimTrips } from './ownTrips';
 import { createContext, useContext, useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'rangesure-trip-history-v1';
@@ -38,12 +39,14 @@ export function TripHistoryProvider({ children }) {
       timestamp: Date.now(),
       ...trip,
     };
-    setTrips((prev) => [entry, ...prev].slice(0, MAX_TRIPS));
+    setTrips((prev) => trimTrips([entry, ...prev], MAX_TRIPS));
   };
+  // `actual` is { start_pct, arrival_pct, charged_kWh }, already checked, or null to remove it.
+  const recordArrival = (id, actual) => setTrips((prev) => prev.map((t) => (t.id === id ? { ...t, actual } : t)));
   const clearHistory = () => setTrips([]);
 
   return (
-    <TripHistoryContext.Provider value={{ trips, addTrip, clearHistory }}>
+    <TripHistoryContext.Provider value={{ trips, addTrip, recordArrival, clearHistory }}>
       {children}
     </TripHistoryContext.Provider>
   );

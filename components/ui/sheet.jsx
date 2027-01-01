@@ -30,7 +30,7 @@ export function SheetContent({ className, side = 'bottom', children, title, ...p
       <DialogPrimitive.Content className={cn(sheetVariants({ side }), 'p-5', className)} {...props}>
         <div className="flex items-center justify-between">
           <DialogPrimitive.Title className="text-sm font-semibold text-foreground">{title}</DialogPrimitive.Title>
-          <DialogPrimitive.Close className="rounded-lg p-1.5 text-muted-foreground hover:bg-surface-raised hover:text-foreground">
+          <DialogPrimitive.Close aria-label="Close" className="rounded-lg p-1.5 text-muted-foreground hover:bg-surface-raised hover:text-foreground">
             <X className="h-4 w-4" />
           </DialogPrimitive.Close>
         </div>

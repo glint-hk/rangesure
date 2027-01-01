@@ -52,7 +52,7 @@ is NOT tuned to fake any number. See `CALIBRATION_TARGET_KWH_PER_KM` in `DriverV
 - Checks: `npm run lint`, `npm test` (vitest, `tests/`), `npm run build`.
 - Env vars are SERVER-ONLY (no NEXT_PUBLIC_ prefix): ORS_KEY, OCM_KEY, GEMINI_API_KEY.
 - The energy model (lib/energyModel.js) is PURE (no fetch) and runs client-side, as are
-  lib/segments.js, lib/scenarios.js, lib/calibration.js, lib/governance.js, lib/chargingPlan.js and
+  lib/segments.js, lib/scenarios.js, lib/calibration.js, lib/ownTrips.js, lib/governance.js, lib/chargingPlan.js and
   lib/tripEngine.js. **`lib/tripEngine.js`'s `computeTrip()` is the ONE trip pipeline** (segments →
   best/expected/worst physics → calibration → energy breakdown) used by BOTH Plan Trip and Fleet, so
   the same route gives the same numbers on both screens. Don't fork the maths into a view.
@@ -80,7 +80,7 @@ is NOT tuned to fake any number. See `CALIBRATION_TARGET_KWH_PER_KM` in `DriverV
     swaps in a whole VEHICLES preset; `updateVehicle(patch)` nudges the currently-selected
     preset's params in place.
   - `lib/tripHistoryContext.jsx` (localStorage-backed) — log of trips run on Plan Trip
-    (capped at 50), feeds the Trips and Reports pages. Fleet runs are NOT logged here
+    (capped at 50; older trips without an arrival reading are dropped first), feeds the Trips and Reports pages. Fleet runs are NOT logged here
     (Fleet is its own snapshot view, not a dispatch log).
   - `lib/lastTripContext.jsx` (session-only, not persisted) — the most recently computed
     Plan Trip result (origin/destination, dist_km, tariff, vehicle name, calibrated
@@ -127,7 +127,8 @@ Trip, Guarantee, Trips, Fleet, Charging, Reports, Settings.
    last Plan Trip calculation's numbers via `lib/lastTripContext.jsx`; shows an empty state
    ("compute a trip on Plan Trip first") if nothing has been run yet.
 3. **Trips** — table of trip history (most recent first), "Clear history" button, empty
-   state if none logged yet.
+   state if none logged yet. Each trip takes the real arrival battery (`ArrivalEntry.jsx`), and
+   `OwnTripsCard.jsx` shows how far off the estimates were (see Own trips below).
 4. **Fleet view** — runs 6 sample trucks through `computeTrip()` (same engine as Plan Trip, with
    live weather; payload capped at the vehicle's max), then a dashboard strip (energy for all runs,
    distance-weighted avg ₹/km, how many need a charge stop) + a "Guarantee book" strip + a sortable
@@ -194,6 +195,17 @@ learned" takeaway. DriverView applies this factor to the PHYSICS kWh/km and uses
 number for the verdict/range/arrival-SOC math from then on — `physics_kWh_per_km` is kept
 alongside for the "Physics estimate X → Calibrated Y" display. `AiModelPanel.jsx` exposes the
 learned coefficients for explainability.
+
+## Own trips (lib/ownTrips.js)
+The only REAL data in the learning loop. On Trips the driver enters start %, arrival % and kWh added;
+the energy used is compared with the estimate. From 3 recorded trips of the same truck, `ownCorrection()`
+returns a factor (log-average of actual ÷ model, shrunk towards 1 as if 3 more trips had matched exactly)
+that `computeTrip({ ownFactor })` applies on top of `calibrate()` on Plan Trip and Fleet. It learns from
+`model_kWh`, the estimate WITHOUT this factor, so it never feeds on its own output; accuracy is measured
+against `expected_kWh`, what the user was shown. Editing a truck's figures on Settings changes its
+`truckKey`, so its learning starts again. Trips expected to use under 5% of the battery cannot be
+recorded, and readings outside 0.4–2.5× the model are refused as typing errors. Always call the 1,500
+built-in trips "simulated" on screen.
 
 ## Scenario band (lib/scenarios.js)
 `runScenarios()` runs the physics model three times per trip: BEST (no HVAC/aux penalty, a

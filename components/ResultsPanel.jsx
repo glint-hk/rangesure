@@ -36,7 +36,7 @@ export default function ResultsPanel({ result, chargePlan, tariff, reservePct, b
         value={fmtNum(result.kWh_per_km, 2)}
         unit="kWh/km"
         trend={`${fmtNum(result.total_kWh, 0)} kWh for the trip`}
-        hint="Electricity the truck uses per km on this route, including hills, load, wind, temperature and AC. It's the physics estimate, corrected by what 1,500 past trips show."
+        hint="Electricity the truck uses per km on this route, including hills, load, wind, temperature and AC. It's the physics estimate, corrected by what 1,500 simulated past trips show and, once you have recorded enough, by your own trips."
       />
       <MetricTile
         label="Range on a full battery"

@@ -155,6 +155,8 @@ describe('saved data', () => {
 
   it('drops anything that is not a list of trips', () => {
     expect(readTrips('{"a":1}', 50)).toEqual([]);
+    const bad = { id: '1', timestamp: 1, origin: 'A', destination: 'B', actual: { start_pct: 'x' } };
+    expect(readTrips(JSON.stringify([bad]), 50)[0].actual).toBeNull();
     expect(readTrips('[null,{"id":"1","timestamp":1,"origin":"A","destination":"B"},{"id":2}]', 50)).toHaveLength(1);
   });
 });

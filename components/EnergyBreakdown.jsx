@@ -36,7 +36,7 @@ const PARTS = [
     key: 'correction',
     label: 'Learned correction',
     color: 'bg-[#5b86e0]',
-    help: 'What 1,500 past trips show real trucks use beyond the physics estimate in conditions like these.',
+    help: 'The difference from the physics estimate in conditions like these, learned from 1,500 simulated past trips and, once you have recorded enough, your own trips.',
   },
 ];
 
