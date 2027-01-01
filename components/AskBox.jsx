@@ -1,8 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2, Send } from 'lucide-react';
 import { CALIBRATION_COEFFICIENTS } from '@/lib/calibration';
+import { stripMarkdown } from '@/lib/format';
 import { Button } from '@/components/ui/button';
+import { INPUT_CLASS } from '@/components/ui/field';
 
 // Sends the model the numbers on screen: calibrated energy, and the arrival battery AFTER
 // the charging plan (null when the trip isn't possible) — never the raw single-leg figure,
@@ -16,9 +18,19 @@ export default function AskBox({ result, chargePlan }) {
   const [answer, setAnswer] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const askId = useRef(0);
+
+  // An answer is about the numbers it was asked with: drop it when they change.
+  useEffect(() => {
+    askId.current += 1;
+    setAnswer(null);
+    setLoading(false);
+  }, [result, chargePlan]);
+
   const ask = async () => {
     const q = question.trim();
     if (!q || !result) return;
+    const id = ++askId.current;
     setLoading(true);
     setAnswer(null);
     try {
@@ -45,11 +57,11 @@ export default function AskBox({ result, chargePlan }) {
         }),
       });
       const data = await res.json();
-      setAnswer(data.answer || 'No answer available.');
+      if (id === askId.current) setAnswer(data.answer || data.error || 'No answer available.');
     } catch {
-      setAnswer('Ask is unavailable right now — the numbers above are still accurate.');
+      if (id === askId.current) setAnswer('Ask is unavailable right now. The numbers above are still accurate.');
     } finally {
-      setLoading(false);
+      if (id === askId.current) setLoading(false);
     }
   };
 
@@ -66,11 +78,13 @@ export default function AskBox({ result, chargePlan }) {
       </p>
       <div className="flex gap-2">
         <input
+          aria-label="Your question about this trip"
+          maxLength={300}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && !loading && ask()}
           placeholder="e.g. What if I leave at 30% battery?"
-          className="h-10 flex-1 text-[13.5px] rounded-lg border border-border bg-background/70 px-3 text-foreground shadow-[0_1px_1px_rgba(18,23,43,0.03)] outline-none transition-colors placeholder:text-muted-foreground/80 hover:border-[#d6d0c2] focus:border-accent/60 focus:ring-2 focus:ring-accent/20"
+          className={`${INPUT_CLASS} min-w-0 flex-1`}
         />
         <Button type="button" size="icon" aria-label="Ask" onClick={ask} disabled={loading || !question.trim()}>
           {loading ? (
@@ -80,7 +94,9 @@ export default function AskBox({ result, chargePlan }) {
           )}
         </Button>
       </div>
-      {answer && <p className="mt-3 rounded-lg bg-surface-raised px-3 py-2.5 text-[13px] leading-relaxed text-foreground">{answer}</p>}
+      <div aria-live="polite">
+        {answer && <p className="mt-3 rounded-lg bg-surface-raised px-3 py-2.5 text-[13px] leading-relaxed text-foreground">{stripMarkdown(answer)}</p>}
+      </div>
     </div>
   );
 }

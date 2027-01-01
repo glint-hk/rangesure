@@ -33,8 +33,8 @@ function ArrivalBand({ band }) {
           Battery on arrival: bad day to good day
           <InfoHint label="What are the bad and good days?">
             We re-run the trip in two other conditions. A bad day adds a 3 m/s headwind, more AC load and a 10%
-            heavier load than declared. A good day has a light tailwind and no extra AC. The dark tick is today's
-            expected figure.
+            heavier load than declared. A good day has a light tailwind and no extra AC. The light tick is
+            today&apos;s expected figure.
           </InfoHint>
         </span>
         <span className="tabular whitespace-nowrap font-medium text-foreground">
@@ -71,7 +71,7 @@ function StopList({ stops }) {
       {stops.map((s, i) => (
         <li key={i} className="rounded-lg border border-border bg-surface-raised px-3.5 py-3">
           <div className="flex items-start gap-2.5">
-            <span className="tabular mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-white">
+            <span className="tabular mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
               {i + 1}
             </span>
             <div className="min-w-0 flex-1">

@@ -42,7 +42,7 @@ export default function MoatPanel({
   const last = data[data.length - 1];
   const here = data.find((d) => d.trips === currentTrips);
 
-  const Dot = (props) => {
+  const renderDot = (props) => {
     const { cx, cy, payload } = props;
     if (cx == null || cy == null) return null;
     const isHere = payload.trips === currentTrips;
@@ -61,7 +61,7 @@ export default function MoatPanel({
 
   return (
     <Card className="p-6">
-      <h4 className="mb-1 font-display text-[22px] font-semibold text-foreground">Why trip history is the moat</h4>
+      <h2 className="mb-1 font-display text-[22px] font-semibold text-foreground">Why trip history is the moat</h2>
       <p className="mb-4 max-w-3xl text-[13px] leading-relaxed text-muted-foreground">
         The same trip at the same {fmtNum(guarantee_pct, 1)}% level, priced as if the corridor had more or fewer logged
         trips. The risk buffer falls from ₹{fmtNum(first?.buffer, 2)}/km at 100 trips to ₹{fmtNum(last?.buffer, 2)}/km at{' '}
@@ -97,7 +97,7 @@ export default function MoatPanel({
               contentStyle={{ borderRadius: 10, border: '1px solid #33343a', background: '#1c1d23', color: '#f3efe6', fontSize: 12 }}
             />
             {here && <ReferenceLine x={currentTrips} stroke="var(--color-accent)" strokeDasharray="4 4" />}
-            <Line type="monotone" dataKey="buffer" stroke="var(--color-primary)" strokeWidth={2.5} dot={<Dot />} activeDot={{ r: 6 }} isAnimationActive={false} />
+            <Line type="monotone" dataKey="buffer" stroke="var(--color-primary)" strokeWidth={2.5} dot={renderDot} activeDot={{ r: 6 }} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

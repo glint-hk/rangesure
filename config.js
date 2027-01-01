@@ -8,8 +8,8 @@
 //
 // CALIBRATION: for the demo-default e-ICV 11T, Crr/Cd/P_aux/eta_regen are the knobs to
 // nudge if the live Mumbai->Pune reference trip (see HERO_PRESET in DriverView.jsx)
-// drifts from ~1.06 kWh/km — the real live baseline for ORS's driving-hgv route (165 km
-// via the old ghat road). Nudge one at a time and re-check the console.log output.
+// drifts from ~0.93 kWh/km, the live physics baseline for ORS's driving-hgv route (156 km
+// via the old ghat road, after elevation smoothing). Nudge one at a time and re-check the console.log output.
 export const VEHICLES = [
   {
     name: 'e-SCV 1.5T',
@@ -81,7 +81,7 @@ export const DEFAULT_VEHICLE = { ...SHARED_PARAMS, ...VEHICLES.find((v) => v.nam
 
 export const DEFAULT_TARIFF = 8.5; // ₹/kWh (assumption)
 
-export const DEFAULT_CHARGER_KW = 120; // DC fast-charge power assumption, ₹/kWh unrelated
+export const DEFAULT_CHARGER_KW = 120; // DC fast-charge power assumption
 
 // Route Guarantee (lib/guarantee.js) defaults — the illustrative underwriting model's
 // assumptions, editable on Settings so the CFO-facing numbers are never a black box.

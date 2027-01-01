@@ -43,8 +43,13 @@ is NOT tuned to fake any number. See `CALIBRATION_TARGET_KWH_PER_KM` in `DriverV
   - OpenRouteService (reverse geocoding, shared via lib/ors.js)          -> app/api/reverse-geocode
   - Open-Meteo (weather, keyless)                                        -> app/api/weather
   - Open Charge Map (chargers)                                           -> app/api/charging
-  - Google Gemini (LLM driver guidance, model `gemini-2.5-flash`)        -> app/api/guidance
-  - Google Gemini (LLM trip what-if, same model)                        -> app/api/ask
+  - Google Gemini (LLM driver guidance, via `lib/gemini.js`)        -> app/api/guidance
+  - Google Gemini (LLM trip what-if, same helper)                        -> app/api/ask
+- Every route handler starts with `readRequest()` from `lib/apiGuard.js` (same-site check, per-minute
+  limit, body size, JSON object) and checks its inputs with `toPoint()` / `placeText()`. Only a
+  `PublicError` message reaches the user; upstream error bodies are logged, never returned. Every
+  upstream call has a timeout. `lib/gemini.js` tries `gemini-2.5-flash`, then two fallbacks.
+- Checks: `npm run lint`, `npm test` (vitest, `tests/`), `npm run build`.
 - Env vars are SERVER-ONLY (no NEXT_PUBLIC_ prefix): ORS_KEY, OCM_KEY, GEMINI_API_KEY.
 - The energy model (lib/energyModel.js) is PURE (no fetch) and runs client-side, as are
   lib/segments.js, lib/scenarios.js, lib/calibration.js, lib/governance.js, lib/chargingPlan.js and
@@ -55,6 +60,15 @@ is NOT tuned to fake any number. See `CALIBRATION_TARGET_KWH_PER_KM` in `DriverV
   fleet run or charger search survives tab switches. Views get `onNavigate(key)` and `active` props;
   anything that measures its container (recharts) renders only when `active`. RouteMap re-measures
   via a ResizeObserver when its tab becomes visible.
+- Each view has its own address (`#fleet`, `#settings`...), so Back, reload and links work.
+- Form controls use `Field` + `NumberInput` from `components/ui/field.jsx`: the InfoHint sits outside the
+  `<label>` (a label belongs to the first button or input inside it) and a number box can be emptied and
+  retyped. Saved settings and trips are checked by `lib/savedState.js`, which also holds the allowed ranges.
+- Weather and charger search points are placed by DISTANCE along the route, never by array index (ORS
+  geometry is denser in bends). When `/api/charging` reports `complete: false` (a stretch could not be
+  searched), a trip with no plan is shown and logged as "charger data missing" (`outcome: 'unknown'`),
+  never as "not possible".
+- The safety reserve is the user's policy: it is kept when the vehicle changes, on every screen.
 - Explanations everywhere use `components/ui/info-hint.jsx` (`InfoHint`): an (i) popover that opens on
   hover (mouse only) AND on tap, so hints work on phones. Every result number carries one.
 - Three client-side Context providers, wrapping the whole app in app/page.js:
@@ -202,7 +216,7 @@ charger's real position minus the detour, charge just enough to reach the next s
 charger lies ahead (else enough to finish with reserve, plus a 5% cushion only while below 80%), up to 100%, charge time at
 min(Settings max kW, station kW — 30 kW assumed when unlisted, flagged on the stop) with half rate above 80%, +15 min overhead per stop. Picks the
 fastest valid plan. Infeasible plans report `reserve_hit_km`. app/api/charging does a corridor search
-(`points` every ~30 km, 15 km radius, merged/deduped), drops non-operational stations, and returns
+(`points` from `chargerSearch()`: every ~30 km with a 15+ km radius, up to 20 points, spread wider with a bigger radius on longer routes; merged/deduped), drops non-operational stations, and returns
 `max_power_kw`, `dc`, `town`.
 
 ## Route Guarantee (lib/guarantee.js, data/corridors.js) — the commercial layer

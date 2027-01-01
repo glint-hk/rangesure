@@ -88,7 +88,7 @@ export default function FleetView() {
       rows.map((row) => {
         if (row.error) return row;
         const vName = rowVehicleNames[row.truck] || vehicle.name;
-        const params = vName === vehicle.name ? vehicle : { ...SHARED_PARAMS, ...VEHICLES.find((v) => v.name === vName) };
+        const params = vName === vehicle.name ? vehicle : { ...SHARED_PARAMS, ...VEHICLES.find((v) => v.name === vName), reserve_pct: vehicle.reserve_pct };
         const payload = Math.min(row.payload, params.payload_max_kg);
         const r = computeTrip({ routeData: row.route, samples: row.samples, payloadKg: payload, batteryPct: row.battery, tariff, params });
         const marginPts = r.arrival_soc_pct - params.reserve_pct;
@@ -178,7 +178,11 @@ export default function FleetView() {
   ];
 
   const header = (label, key, hint) => (
-    <th key={key} className="px-2.5 py-2.5 text-left align-bottom text-xs font-semibold text-muted-foreground">
+    <th
+      key={key}
+      scope="col"
+      aria-sort={sortKey === key ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+      className="px-2.5 py-2.5 text-left align-bottom text-xs font-semibold text-muted-foreground">
       <span className="inline-flex items-center gap-1">
         <button type="button" onClick={() => toggleSort(key)} className="inline-flex items-center gap-1 text-left hover:text-foreground">
           {label}
@@ -193,7 +197,7 @@ export default function FleetView() {
     <div className="mx-auto max-w-6xl">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-[30px] font-semibold leading-tight text-foreground">Fleet dashboard</h2>
+          <h1 className="font-display text-[30px] font-semibold leading-tight text-foreground">Fleet dashboard</h1>
           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Six sample trucks on common corridors, run through the same model as Plan Trip. See which can do their run
             without charging, what each costs per km, and what a guaranteed price book would be worth.
@@ -201,7 +205,7 @@ export default function FleetView() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select value={vehicle.name} onValueChange={selectVehicle}>
-            <SelectTrigger className="w-72" aria-label="Vehicle for all trucks">
+            <SelectTrigger className="w-full sm:w-72" aria-label="Vehicle for all trucks">
               <SelectValue placeholder="Select vehicle" />
             </SelectTrigger>
             <SelectContent>
@@ -264,7 +268,13 @@ export default function FleetView() {
             label="Need a charge stop"
             value={`${needsChargeCount} of ${validRows.length}`}
             tone={needsChargeCount ? 'warn' : 'good'}
-            trend={tightCount ? `${tightCount} more arrive close to the reserve` : 'Others arrive with room to spare'}
+            trend={
+              tightCount
+                ? `${tightCount} more arrive${tightCount === 1 ? 's' : ''} close to the reserve`
+                : needsChargeCount === validRows.length
+                ? 'every truck in this run'
+                : 'The rest arrive with room to spare'
+            }
             hint={`Trucks whose battery would fall below the ${vehicle.reserve_pct}% reserve before arriving. Plan them on Plan Trip to see where to charge, or assign a bigger-battery vehicle.`}
           />
         </div>
@@ -272,7 +282,7 @@ export default function FleetView() {
 
       {validRows.length > 0 && (
         <Card className="mb-4 p-5">
-          <h3 className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <h2 className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             Guarantee book at a {HOUSE_GUARANTEE_PCT}% guarantee level
             <InfoHint label="What is the guarantee book?">
@@ -280,7 +290,7 @@ export default function FleetView() {
               what a year of those contracts would look like. Corridors without enough trip history can&apos;t be priced
               and are left out.
             </InfoHint>
-          </h3>
+          </h2>
           <p className="mb-3 text-xs text-muted-foreground">An illustrative pricing model, not an actuarial one.</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <MetricTile
@@ -319,7 +329,7 @@ export default function FleetView() {
       )}
 
       {rows.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <div className="overflow-x-auto rounded-xl border border-border" tabIndex={0} role="region" aria-label="Fleet results">
           <table className="w-full border-collapse bg-surface text-sm">
             <thead className="bg-surface-raised">
               <tr>

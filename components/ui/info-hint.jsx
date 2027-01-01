@@ -19,7 +19,7 @@ export function InfoHint({ children, label = 'What does this mean?', className, 
           onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(true)}
           onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}
           className={cn(
-            'inline-flex shrink-0 items-center justify-center rounded p-0.5 align-middle text-muted-foreground/80 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+            'inline-flex shrink-0 h-6 w-6 -my-1 items-center justify-center rounded align-middle text-muted-foreground/80 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
             className
           )}
         >

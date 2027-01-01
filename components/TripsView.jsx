@@ -19,6 +19,7 @@ export function tripOutcome(t) {
 const OUTCOME_BADGE = {
   'no-stop': { variant: 'success', label: 'No stop needed' },
   stops: { variant: 'default', label: 'Charging stop' },
+  unknown: { variant: 'warning', label: 'Charger data missing' },
   'not-possible': { variant: 'danger', label: 'Not possible' },
 };
 
@@ -29,7 +30,7 @@ export default function TripsView({ onNavigate }) {
     <div className="mx-auto max-w-5xl">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-[30px] font-semibold leading-tight text-foreground">Trip history</h2>
+          <h1 className="font-display text-[30px] font-semibold leading-tight text-foreground">Trip history</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Every trip you plan is saved here, in this browser only, newest first.
           </p>
@@ -58,12 +59,12 @@ export default function TripsView({ onNavigate }) {
           )}
         </Card>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <div className="overflow-x-auto rounded-xl border border-border" tabIndex={0} role="region" aria-label="Saved trips">
           <table className="w-full border-collapse bg-surface text-sm">
             <thead className="bg-surface-raised">
               <tr>
                 {['When', 'Route', 'Vehicle and load', 'Distance', 'Energy use', 'Energy cost', 'Battery on arrival', 'Charging'].map((h) => (
-                  <th key={h} className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground">
+                  <th key={h} scope="col" className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground">
                     {h}
                   </th>
                 ))}
@@ -72,7 +73,7 @@ export default function TripsView({ onNavigate }) {
             <tbody>
               {trips.map((t) => {
                 const outcome = tripOutcome(t);
-                const badge = OUTCOME_BADGE[outcome];
+                const badge = OUTCOME_BADGE[outcome] || OUTCOME_BADGE.unknown;
                 const label = outcome === 'stops' && t.stops > 1 ? `${t.stops} charging stops` : badge.label;
                 return (
                   <tr key={t.id} className="border-t border-border">
@@ -88,7 +89,7 @@ export default function TripsView({ onNavigate }) {
                     <td className="tabular whitespace-nowrap px-3 py-2.5">{fmtNum(t.kWh_per_km, 2)} kWh/km</td>
                     <td className="tabular whitespace-nowrap px-3 py-2.5">₹{fmtNum(t.cost_per_km, 2)}/km</td>
                     <td className="tabular px-3 py-2.5">
-                      {outcome === 'not-possible' || t.arrival_soc_pct == null ? '—' : `${fmtRound(Math.max(0, t.arrival_soc_pct))}%`}
+                      {outcome === 'not-possible' || outcome === 'unknown' || t.arrival_soc_pct == null ? '—' : `${fmtRound(Math.max(0, t.arrival_soc_pct))}%`}
                     </td>
                     <td className="px-3 py-2.5">
                       <Badge variant={badge.variant}>{label}</Badge>

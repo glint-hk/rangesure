@@ -1,3 +1,6 @@
+import { json, readRequest } from '@/lib/apiGuard';
+import { generateText } from '@/lib/gemini';
+
 // Server-only: Google Gemini. The model may ONLY explain numbers the physics model
 // already produced — it must never compute or change a number. Key stays server-side
 // (process.env.GEMINI_API_KEY). If the call fails or the key is missing, falls back to
@@ -14,8 +17,6 @@ Rules:
 - No markdown, no headings, no numbering. One sentence per bullet, each on its own line.
 - Be calm and factual; never overstate confidence.`;
 
-const GEMINI_MODEL = 'gemini-2.5-flash';
-
 // Rule-based notes built only from the input numbers — used whenever the model is
 // unavailable, so the panel never sits empty or invents anything.
 function fallbackTips(t) {
@@ -24,7 +25,9 @@ function fallbackTips(t) {
     tips.push(`No charging stop is needed. You should arrive with about ${t.arrival_battery_pct}% battery.`);
   } else if (typeof t.charging === 'string' && t.charging.startsWith('not possible')) {
     tips.push('This trip cannot be completed as planned. Start with more charge or carry less load.');
-  } else if (t.charging) {
+  } else if (typeof t.charging === 'string' && t.charging.startsWith('unknown')) {
+    tips.push('A charging stop is needed, but live charger data did not load. Plan the trip again before setting off.');
+  } else if (typeof t.charging === 'string' && t.charging) {
     tips.push(`Charging plan: ${t.charging}.`);
   }
   if (t.steepest_climb) {
@@ -47,67 +50,15 @@ function fallbackTips(t) {
 }
 
 export async function POST(req) {
-  let tripSummary;
-  try {
-    tripSummary = await req.json();
-  } catch {
-    return Response.json({ error: 'Invalid trip summary.' }, { status: 400 });
-  }
+  const { body: trip, refused } = await readRequest(req, 'guidance', 30);
+  if (refused) return refused;
 
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) {
-    return Response.json({ tips: fallbackTips(tripSummary), fallback: true });
-  }
-
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': key,
-        },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: [{ role: 'user', parts: [{ text: JSON.stringify(tripSummary) }] }],
-          // gemini-2.5-flash is a thinking model by default — its hidden reasoning tokens
-          // count against maxOutputTokens, which starved the visible reply (finishReason
-          // MAX_TOKENS with 0 usable text). Guidance is a short explain-only task, so we
-          // don't need the thinking budget; disabling it fixes truncation and cuts latency.
-          generationConfig: { maxOutputTokens: 400, temperature: 0.4, thinkingConfig: { thinkingBudget: 0 } },
-        }),
-      }
-    );
-
-    if (!res.ok) {
-      console.error('Guidance generation failed:', await res.text());
-      return Response.json({ tips: fallbackTips(tripSummary), fallback: true });
-    }
-
-    const data = await res.json();
-    const candidate = data.candidates?.[0];
-    const parts = candidate?.content?.parts || [];
-    const text = parts
-      .map((p) => p.text || '')
-      .join('\n')
-      .trim();
-
-    // A MAX_TOKENS finish means the reply was cut off mid-sentence — a half-formed
-    // guidance bullet could misstate the numbers it's citing, so treat it as a failure.
-    if (!text || candidate?.finishReason === 'MAX_TOKENS') {
-      return Response.json({ tips: fallbackTips(tripSummary), fallback: true });
-    }
-
-    const tips = text
-      .split('\n')
-      // Strip only list markers ("- ", "* ", "• ", "1. ", "2) ") — never a leading number like "156 km".
-      .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim())
-      .filter(Boolean);
-
-    return Response.json({ tips: tips.length ? tips : text });
-  } catch (err) {
-    console.error('Guidance generation error:', err);
-    return Response.json({ tips: fallbackTips(tripSummary), fallback: true });
-  }
+  const text = await generateText({ system: SYSTEM_PROMPT, text: JSON.stringify(trip), maxOutputTokens: 400 });
+  const tips = (text || '')
+    .split('\n')
+    // Strip only list markers ("- ", "* ", "• ", "1. ", "2) "), never a leading number like "156 km".
+    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim())
+    .filter(Boolean)
+    .slice(0, 4);
+  return json(tips.length ? { tips } : { tips: fallbackTips(trip), fallback: true });
 }

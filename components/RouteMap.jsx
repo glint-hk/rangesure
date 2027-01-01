@@ -4,15 +4,6 @@ import { MapContainer, TileLayer, Polyline, Marker, Popup, useMap } from 'react-
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
-// Default marker icons reference bundled asset paths that break under Next.js —
-// point them at the CDN copies instead, or markers silently don't render.
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
-
 // Custom div markers (no external marker PNGs): champagne origin/destination on the gold route,
 // cool-blue charge points so they stay distinct from the route.
 const divIcon = (html, size) =>
@@ -41,6 +32,14 @@ const recommendedIcon = divIcon(
 // zero-results case (center on the searched place with no markers at all).
 function ViewController({ routePositions, chargerPositions, centerFallback }) {
   const map = useMap();
+  const viewKey = [
+    routePositions?.length,
+    routePositions?.[0],
+    routePositions?.[routePositions.length - 1],
+    chargerPositions.length,
+    chargerPositions[0],
+    centerFallback,
+  ].join('|');
   // Tabs stay mounted while hidden; when this map's box becomes visible again (or the
   // layout changes size) Leaflet must re-measure, or it shows grey tiles and a wrong fit.
   useEffect(() => {
@@ -60,16 +59,9 @@ function ViewController({ routePositions, chargerPositions, centerFallback }) {
     } else if (centerFallback) {
       map.setView(centerFallback, 11);
     }
-    // Keyed on cheap signatures (endpoints + counts), not a stringified 2,000-point route.
+    // Keyed on a cheap signature (endpoints + counts), not a stringified 2,000-point route.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    routePositions?.length,
-    routePositions?.[0]?.join(),
-    routePositions?.[routePositions.length - 1]?.join(),
-    chargerPositions.length,
-    chargerPositions[0]?.join(),
-    centerFallback?.join(),
-  ]);
+  }, [viewKey]);
   return null;
 }
 
@@ -77,13 +69,12 @@ export default function RouteMap({
   positions,
   distanceKm,
   chargers = [],
-  recommendedStop,
   stopIds = [],
   center,
   emptyLabel = 'No trip planned yet',
 }) {
   const hasRoute = positions && positions.length > 1;
-  const isStop = (c) => stopIds.includes(c.id) || (recommendedStop && recommendedStop.id === c.id);
+  const isStop = (c) => stopIds.includes(c.id);
   const chargerPositions = chargers.map((c) => [c.lat, c.lon]);
   const initialCenter = center || positions?.[0] || chargerPositions[0] || [22.5, 78.9]; // default: India
 
@@ -112,14 +103,15 @@ export default function RouteMap({
           <>
             <Polyline positions={positions} pathOptions={{ color: '#0a0b0e', weight: 9, opacity: 0.9 }} />
             <Polyline positions={positions} pathOptions={{ color: '#d6b670', weight: 4.5, opacity: 1 }} />
-            <Marker position={positions[0]} icon={originIcon} />
-            <Marker position={positions[positions.length - 1]} icon={destinationIcon} />
+            <Marker position={positions[0]} icon={originIcon} interactive={false} keyboard={false} />
+            <Marker position={positions[positions.length - 1]} icon={destinationIcon} interactive={false} keyboard={false} />
           </>
         )}
         {chargers.map((c) => (
           <Marker
             key={c.id ?? `${c.lat}-${c.lon}`}
             position={[c.lat, c.lon]}
+            title={isStop(c) ? `${c.title} (planned stop)` : c.title}
             icon={isStop(c) ? recommendedIcon : chargerIcon}
             zIndexOffset={isStop(c) ? 1000 : 0}
           >
@@ -142,7 +134,7 @@ export default function RouteMap({
             </>
           )}
           {chargers.length > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#8fb3f0]" />Charger</span>}
-          {(stopIds.length > 0 || recommendedStop) && <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border-2 border-background-alt bg-[#d4b066]" />Planned stop</span>}
+          {stopIds.length > 0 && <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-[#8fb3f0] ring-2 ring-[#8fb3f0]/40" />Planned stop</span>}
         </div>
       )}
     </div>

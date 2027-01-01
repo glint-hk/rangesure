@@ -4,16 +4,18 @@ import MetricTile from './MetricTile';
 
 // The six headline numbers, in the board deck's order. Every tile carries an (i) that
 // says in plain words what the number means and how it was worked out.
-export default function ResultsPanel({ result, chargePlan, tariff, reservePct, batteryKwh }) {
+export default function ResultsPanel({ result, chargePlan, tariff, reservePct, batteryKwh, chargersUnknown }) {
   if (!result) return null;
 
   const infeasible = chargePlan?.status === 'infeasible';
   const stopCount = chargePlan?.stops?.length ?? 0;
   const arrival = infeasible ? null : Math.max(0, chargePlan?.final_arrival_soc_pct ?? result.arrival_soc_pct);
 
-  const chargingValue = infeasible ? 'Not possible' : stopCount === 0 ? 'None' : stopCount === 1 ? '1 stop' : `${stopCount} stops`;
+  const chargingValue = infeasible ? (chargersUnknown ? 'Unknown' : 'Not possible') : stopCount === 0 ? 'None' : stopCount === 1 ? '1 stop' : `${stopCount} stops`;
   const chargingTrend = infeasible
-    ? 'No working charger is reachable in time'
+    ? chargersUnknown
+      ? 'A stop is needed, but charger data did not load'
+      : 'No workable set of chargers was found'
     : stopCount === 1
     ? chargePlan.stops[0].charger.title
     : stopCount > 1
@@ -47,7 +49,7 @@ export default function ResultsPanel({ result, chargePlan, tariff, reservePct, b
         label="Energy cost"
         value={`₹${fmtNum(result.cost_per_km, 2)}`}
         unit="/km"
-        trend={`₹${fmtNum(result.cost_per_km * result.dist_km, 0)} for the trip`}
+        trend={`₹${Math.round(result.cost_per_km * result.dist_km).toLocaleString("en-IN")} for the trip`}
         hint={`Energy use × your electricity tariff (₹${fmtNum(tariff, 2)}/kWh). It covers electricity only, not driver, tolls or maintenance.`}
       />
       <MetricTile

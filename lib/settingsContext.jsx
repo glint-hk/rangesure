@@ -1,5 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useState } from 'react';
+import { readSettings } from './savedState';
 import {
   VEHICLES,
   SHARED_PARAMS,
@@ -31,12 +32,12 @@ export function SettingsProvider({ children }) {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.vehicle) setVehicle({ ...DEFAULT_VEHICLE, ...parsed.vehicle });
-        if (typeof parsed.tariff === 'number') setTariff(parsed.tariff);
-        if (typeof parsed.chargerKW === 'number') setChargerKW(parsed.chargerKW);
-        if (typeof parsed.margin === 'number') setMargin(parsed.margin);
-        if (typeof parsed.disruptionCostPerKm === 'number') setDisruptionCostPerKm(parsed.disruptionCostPerKm);
+        const saved = readSettings(raw);
+        if (saved.vehicle) setVehicle(saved.vehicle);
+        if (saved.tariff != null) setTariff(saved.tariff);
+        if (saved.chargerKW != null) setChargerKW(saved.chargerKW);
+        if (saved.margin != null) setMargin(saved.margin);
+        if (saved.disruptionCostPerKm != null) setDisruptionCostPerKm(saved.disruptionCostPerKm);
       }
     } catch {
       // corrupt or blocked storage — keep defaults
@@ -61,10 +62,11 @@ export function SettingsProvider({ children }) {
   const updateVehicle = (patch) => setVehicle((v) => ({ ...v, ...patch }));
 
   // Swaps in a whole preset from VEHICLES by name, replacing every physics param —
-  // distinct from updateVehicle, which only nudges the current preset's numbers.
+  // distinct from updateVehicle, which only nudges the current preset's numbers. The safety
+  // reserve is the user's policy, not a property of the truck, so it is kept.
   const selectVehicle = (name) => {
     const preset = VEHICLES.find((v) => v.name === name);
-    if (preset) setVehicle({ ...SHARED_PARAMS, ...preset });
+    if (preset) setVehicle((v) => ({ ...SHARED_PARAMS, ...preset, reserve_pct: v.reserve_pct }));
   };
 
   const resetDefaults = () => {

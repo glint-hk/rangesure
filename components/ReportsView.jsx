@@ -12,7 +12,7 @@ export default function ReportsView({ onNavigate }) {
 
   const heading = (
     <div className="mb-5">
-      <h2 className="font-display text-[30px] font-semibold leading-tight text-foreground">Reports</h2>
+      <h1 className="font-display text-[30px] font-semibold leading-tight text-foreground">Reports</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Totals across every trip saved in Trip history. Fleet runs are not included; they have their own dashboard.
       </p>
@@ -44,6 +44,7 @@ export default function ReportsView({ onNavigate }) {
   const outcomes = trips.map(tripOutcome);
   const noStop = outcomes.filter((o) => o === 'no-stop').length;
   const withStops = outcomes.filter((o) => o === 'stops').length;
+  const unknown = outcomes.filter((o) => o === 'unknown').length;
   const notPossible = outcomes.filter((o) => o === 'not-possible').length;
 
   return (
@@ -64,8 +65,12 @@ export default function ReportsView({ onNavigate }) {
         />
         <MetricTile
           label="Needed charging"
-          value={withStops + notPossible}
-          trend={notPossible ? `${notPossible} not possible as planned` : 'all with a workable charging plan'}
+          value={withStops + notPossible + unknown}
+          trend={
+            [notPossible && `${notPossible} not possible as planned`, unknown && `${unknown} without charger data`]
+              .filter(Boolean)
+              .join(', ') || (withStops ? 'all with a workable charging plan' : 'no trip has needed a stop')
+          }
           hint="Trips that needed one or more charging stops, including any where no reachable charger could be found."
         />
       </div>

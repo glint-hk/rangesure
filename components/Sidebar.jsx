@@ -30,11 +30,11 @@ const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 export default function Sidebar({ active, onSelect }) {
   return (
     <>
-      {/* Desktop sidebar — deep navy chrome with a gold active marker */}
-      <nav className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-background-alt px-3 py-6 text-white lg:flex">
+      {/* Desktop sidebar — obsidian chrome with a gold active marker */}
+      <nav aria-label="Main" className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col overflow-hidden border-r border-border bg-background-alt px-3 py-6 text-white lg:flex">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(59,108,240,0.28),transparent_65%)]"
+          className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(214,182,112,0.16),transparent_65%)]"
         />
         <BrandLockup tone="dark" className="relative mb-9 px-2.5" />
 
@@ -108,7 +108,7 @@ export default function Sidebar({ active, onSelect }) {
       </header>
 
       {/* Mobile bottom tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-white/10 bg-background-alt/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-white/10 bg-background-alt/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = active === item.key;

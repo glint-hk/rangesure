@@ -14,15 +14,17 @@ import {
 } from 'lucide-react';
 import { DEFAULT_TARIFF, VEHICLES } from '@/config';
 import { buildSegments, findSteepestClimb } from '@/lib/segments';
-import { computeTrip, weatherPoints, chargerSearchPoints } from '@/lib/tripEngine';
+import { computeTrip, weatherPoints, chargerSearch } from '@/lib/tripEngine';
 import { assessConfidence, CONFIDENCE_COPY } from '@/lib/governance';
 import { planChargingStops } from '@/lib/chargingPlan';
 import { fmtNum } from '@/lib/format';
+import { TARIFF_MAX } from '@/lib/savedState';
 import { useSettings } from '@/lib/settingsContext';
 import { useTripHistory } from '@/lib/tripHistoryContext';
 import { useLastTrip } from '@/lib/lastTripContext';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Field, INPUT_CLASS, NumberInput } from '@/components/ui/field';
 import { InfoHint } from '@/components/ui/info-hint';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import PlaceAutocomplete from './PlaceAutocomplete';
@@ -75,9 +77,6 @@ const STAGES = [
   { key: 'model', label: 'Running the physics model and AI calibration' },
 ];
 
-const INPUT_CLASS =
-  'h-10 w-full rounded-lg border border-border bg-background/70 px-3 text-[13.5px] text-foreground shadow-[0_1px_1px_rgba(18,23,43,0.03)] outline-none transition-colors placeholder:text-muted-foreground/80 hover:border-[#d6d0c2] focus:border-accent/60 focus:ring-2 focus:ring-accent/20';
-
 // Tracks the `lg` breakpoint so the "How we worked it out" panel renders once, in the
 // right place for the layout (two mounted copies would double-fire the guidance fetch).
 function useIsDesktop() {
@@ -111,19 +110,10 @@ async function postJson(url, body) {
   return data;
 }
 
-function FieldLabel({ children, hint }) {
-  return (
-    <span className="flex items-center gap-1 text-[12px] font-medium text-foreground">
-      {children}
-      {hint && <InfoHint label={`About ${children}`}>{hint}</InfoHint>}
-    </span>
-  );
-}
-
 function ProgressCard({ stage }) {
   const activeIdx = STAGES.findIndex((s) => s.key === stage);
   return (
-    <Card className="p-5">
+    <Card className="p-5" role="status">
       <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Working it out</div>
       <ol className="space-y-3">
         {STAGES.map((s, i) => {
@@ -168,7 +158,9 @@ export default function DriverView({ onNavigate }) {
 
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
-  const [payload, setPayload] = useState(HERO_PRESET.payload);
+  const [load, setPayload] = useState(HERO_PRESET.payload);
+  // The vehicle can also be changed on Settings and Fleet, so the limit is applied here.
+  const payload = Math.min(load, vehicle.payload_max_kg);
   const [battery, setBattery] = useState(HERO_PRESET.battery);
   const [tariff, setTariff] = useState(settingsTariff);
   const [deliveryWindow, setDeliveryWindow] = useState(''); // optional, hours
@@ -183,11 +175,8 @@ export default function DriverView({ onNavigate }) {
   const runId = useRef(0);
 
   // SettingsProvider loads its saved tariff from localStorage after the first render, so
-  // re-sync once it lands — but only before a trip has been run (never clobber an edit).
-  useEffect(() => {
-    if (!run) setTariff(settingsTariff);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settingsTariff]);
+  // re-sync once it lands, and again whenever the default is changed on Settings.
+  useEffect(() => setTariff(settingsTariff), [settingsTariff]);
 
   const handleCalculate = async (override) => {
     const trip = {
@@ -224,7 +213,7 @@ export default function DriverView({ onNavigate }) {
       const [climbName, weather, charging] = await Promise.allSettled([
         climbRaw ? postJson('/api/reverse-geocode', { lat: climbRaw.lat, lon: climbRaw.lon }) : Promise.resolve(null),
         postJson('/api/weather', { points: wPoints.map(({ lat, lon }) => ({ lat, lon })) }),
-        postJson('/api/charging', { points: chargerSearchPoints(route), radius_km: 15 }),
+        postJson('/api/charging', chargerSearch(route)),
       ]);
       if (stale()) return;
       setStage('model');
@@ -243,7 +232,8 @@ export default function DriverView({ onNavigate }) {
         samples,
         weatherFailed: samples.length === 0,
         chargers,
-        chargingFailed: charging.status !== 'fulfilled',
+        // A stretch that couldn't be searched counts too: chargers may be missing from it.
+        chargingFailed: charging.status !== 'fulfilled' || charging.value.complete === false,
         elevationMissing: route.coordinates.some((c) => c[2] == null),
         climb: climbRaw ? { ...climbRaw, name: climbLabel } : null,
       };
@@ -282,7 +272,7 @@ export default function DriverView({ onNavigate }) {
         total_kWh: r.total_kWh,
         kWh_per_km: r.kWh_per_km,
         cost_per_km: r.cost_per_km,
-        outcome: plan.status === 'ok' ? 'no-stop' : plan.status === 'needs-stop' ? 'stops' : 'not-possible',
+        outcome: plan.status === 'ok' ? 'no-stop' : plan.status === 'needs-stop' ? 'stops' : nextRun.chargingFailed ? 'unknown' : 'not-possible',
         stops: plan.stops.length,
         arrival_soc_pct: plan.final_arrival_soc_pct,
       });
@@ -438,13 +428,17 @@ export default function DriverView({ onNavigate }) {
     if (chargePlan.status === 'infeasible') {
       verdict = {
         status: 'danger',
-        headline: "Can't finish this trip as planned",
+        headline: run.chargingFailed ? "This trip needs charging, and we can't plan it yet" : "Can't finish this trip as planned",
         subline:
-          chargePlan.reserve_hit_km != null
-            ? `The battery would reach the ${reserve}% reserve around km ${Math.round(chargePlan.reserve_hit_km)} of ${Math.round(
+          battery <= reserve
+            ? `The truck would set off at ${battery}%, which is already at or below the ${reserve}% reserve.`
+            : `The battery would reach the ${reserve}% reserve around km ${Math.round(chargePlan.reserve_hit_km)} of ${Math.round(
                 result.dist_km
-              )}, and no working charger is reachable before that.`
-            : 'Even with four charging stops the battery would not last the distance.',
+              )}, and ${
+                run.chargingFailed
+                  ? 'charger data did not fully load, so no stops could be planned. Try again in a minute.'
+                  : 'no set of up to four working chargers on the route covers the distance.'
+              }`,
         reasons: governance.reasons,
         stops: chargePlan.stops,
         footnote: 'Try starting with more charge, carrying less load, or choosing a vehicle with a bigger battery.',
@@ -509,105 +503,87 @@ export default function DriverView({ onNavigate }) {
       </div>
       <div className="h-px bg-border" />
 
-      <div className="flex flex-col gap-1.5">
-        <FieldLabel hint="The battery size, payload limit and range claim are representative of published specs for Indian e-trucks in each weight class. The physics settings (drag, rolling resistance and so on) are engineering estimates, editable in Settings.">
-          Vehicle
-        </FieldLabel>
-        <Select value={vehicle.name} onValueChange={handleVehicleChange}>
-          <SelectTrigger>
-            <SelectValue placeholder="Select vehicle" />
-          </SelectTrigger>
-          <SelectContent>
-            {VEHICLES.map((v) => (
-              <SelectItem key={v.name} value={v.name}>
-                {v.name} · {v.battery_kWh} kWh battery · up to {v.payload_max_kg.toLocaleString('en-IN')} kg
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <Field
+        label="Vehicle"
+        hint="The battery size, payload limit and range claim are representative of published specs for Indian e-trucks in each weight class. The physics settings (drag, rolling resistance and so on) are engineering estimates, editable in Settings."
+      >
+        {(id) => (
+          <Select value={vehicle.name} onValueChange={handleVehicleChange}>
+            <SelectTrigger id={id}>
+              <SelectValue placeholder="Select vehicle" />
+            </SelectTrigger>
+            <SelectContent>
+              {VEHICLES.map((v) => (
+                <SelectItem key={v.name} value={v.name}>
+                  {v.name} · {v.battery_kWh} kWh battery · up to {v.payload_max_kg.toLocaleString('en-IN')} kg
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </Field>
 
-      <label className="flex flex-col gap-1.5">
-        <FieldLabel>From</FieldLabel>
-        <PlaceAutocomplete value={origin} onChange={setOrigin} placeholder="City or address, e.g. Mumbai" inputClassName={INPUT_CLASS} />
-      </label>
-      <label className="flex flex-col gap-1.5">
-        <FieldLabel>To</FieldLabel>
-        <PlaceAutocomplete
-          value={destination}
-          onChange={setDestination}
-          onEnter={() => handleCalculate()}
-          placeholder="City or address, e.g. Pune"
-          inputClassName={INPUT_CLASS}
-        />
-      </label>
+      <Field label="From">
+        {(id) => <PlaceAutocomplete id={id} value={origin} onChange={setOrigin} placeholder="City or address, e.g. Mumbai" />}
+      </Field>
+      <Field label="To">
+        {(id) => (
+          <PlaceAutocomplete
+            id={id}
+            value={destination}
+            onChange={setDestination}
+            onEnter={() => !loading && handleCalculate()}
+            placeholder="City or address, e.g. Pune"
+          />
+        )}
+      </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1.5">
-          <FieldLabel hint={`Cargo weight, not counting the truck itself. The ${vehicle.name} can carry up to ${vehicle.payload_max_kg?.toLocaleString('en-IN')} kg.`}>
-            Load (kg)
-          </FieldLabel>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={vehicle.payload_max_kg}
-            step={100}
-            className={INPUT_CLASS}
-            value={payload}
-            onChange={(e) => {
-              const raw = Number(e.target.value);
-              const max = vehicle.payload_max_kg;
-              setPayloadClamped(Number.isFinite(raw) && (raw > max || raw < 0));
-              setPayload(Number.isFinite(raw) ? Math.max(0, Math.min(raw, max)) : 0);
-            }}
-          />
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <FieldLabel hint="How full the battery is when the truck sets off.">Battery at start (%)</FieldLabel>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={100}
-            className={INPUT_CLASS}
-            value={battery}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              setBattery(Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 0);
-            }}
-          />
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <FieldLabel hint="What you pay per unit (kWh) of electricity. Sets the energy cost per km.">Tariff (₹/kWh)</FieldLabel>
-          <input
-            type="number"
-            inputMode="decimal"
-            step="0.1"
-            min={0}
-            className={INPUT_CLASS}
-            value={tariff}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              setTariff(Number.isFinite(n) ? Math.max(0, n) : 0);
-            }}
-          />
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <FieldLabel hint="Optional. The hours you have to make the delivery. We check driving plus charging time against it.">
-            Deadline (hours)
-          </FieldLabel>
-          <input
-            type="number"
-            inputMode="decimal"
-            step="0.5"
-            min="0"
-            placeholder="Optional"
-            className={INPUT_CLASS}
-            value={deliveryWindow}
-            onChange={(e) => setDeliveryWindow(e.target.value)}
-          />
-        </label>
+        <Field
+          label="Load (kg)"
+          hint={`Cargo weight, not counting the truck itself. The ${vehicle.name} can carry up to ${vehicle.payload_max_kg.toLocaleString('en-IN')} kg.`}
+        >
+          {(id) => (
+            <NumberInput
+              id={id}
+              inputMode="numeric"
+              min={0}
+              max={vehicle.payload_max_kg}
+              step={100}
+              value={payload}
+              onValue={(n, typed) => {
+                setPayload(n);
+                setPayloadClamped(typed > vehicle.payload_max_kg);
+              }}
+            />
+          )}
+        </Field>
+        <Field label="Battery at start (%)" hint="How full the battery is when the truck sets off.">
+          {(id) => <NumberInput id={id} inputMode="numeric" min={0} max={100} value={battery} onValue={setBattery} />}
+        </Field>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Tariff (₹/kWh)" hint="What you pay for each unit of electricity. The default comes from Settings.">
+          {(id) => <NumberInput id={id} min={0} max={TARIFF_MAX} step="0.1" value={tariff} onValue={setTariff} />}
+        </Field>
+        <Field
+          label="Deadline (hours)"
+          hint="Optional. The hours you have to make the delivery. We check driving plus charging time against it."
+        >
+          {(id) => (
+            <input
+              id={id}
+              type="number"
+              inputMode="decimal"
+              step="0.5"
+              min="0"
+              placeholder="Optional"
+              className={INPUT_CLASS}
+              value={deliveryWindow}
+              onChange={(e) => setDeliveryWindow(e.target.value)}
+            />
+          )}
+        </Field>
       </div>
       {payloadClamped && (
         <p className="-mt-2 text-xs text-warning">
@@ -664,7 +640,7 @@ export default function DriverView({ onNavigate }) {
 
       <div className="mt-5">
         <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Driver notes</div>
-        <GuidancePanel result={result} chargePlan={chargePlan} climb={climb} samples={run.samples} />
+        <GuidancePanel result={result} chargePlan={chargePlan} climb={climb} samples={run.samples} chargersUnknown={run.chargingFailed} />
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -773,6 +749,7 @@ export default function DriverView({ onNavigate }) {
                 tariff={tariff}
                 reservePct={reserve}
                 batteryKwh={vehicle.battery_kWh}
+                chargersUnknown={run.chargingFailed}
               />
               <CohortAnomalyBanner vehicleName={vehicle.name} expectedKwhPerKm={result.kWh_per_km} />
               {chargePlan?.status !== 'infeasible' && onNavigate && (

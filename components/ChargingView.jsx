@@ -76,7 +76,6 @@ export default function ChargingView() {
 
     debounceRef.current = setTimeout(() => runSearch(query), DEBOUNCE_MS);
     return () => clearTimeout(debounceRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [place]);
 
   // Nearest-first: each charger gets its haversine distance from the searched place,
@@ -92,7 +91,7 @@ export default function ChargingView() {
   return (
     <div className="mx-auto max-w-5xl">
       <div className="mb-5">
-        <h2 className="font-display text-[30px] font-semibold leading-tight text-foreground">Charging network</h2>
+        <h1 className="font-display text-[30px] font-semibold leading-tight text-foreground">Charging network</h1>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
           Find public chargers within about 50 km of a place, from Open Charge Map. Stations reported as not working
           are left out. Plan Trip uses the same data to plan stops along a route.
@@ -109,7 +108,8 @@ export default function ChargingView() {
             runSearch(query);
           }}
           placeholder="Type a city, e.g. Pune"
-          inputClassName="h-10 w-full px-3.5 pr-10 text-[13.5px] rounded-lg border border-border bg-background/70 text-foreground shadow-[0_1px_1px_rgba(18,23,43,0.03)] outline-none transition-colors placeholder:text-muted-foreground/80 hover:border-[#d6d0c2] focus:border-accent/60 focus:ring-2 focus:ring-accent/20"
+          inputClassName="pr-10"
+          aria-label="Place to search for chargers"
         />
         {loading && (
           <Loader2
@@ -120,7 +120,7 @@ export default function ChargingView() {
       </div>
 
       {error && (
-        <div className="mb-4 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+        <div role="alert" className="mb-4 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </div>
       )}
@@ -132,7 +132,7 @@ export default function ChargingView() {
       )}
       {searched && !loading && !error && stations.length === 0 && (
         <Card className="mb-4 border-dashed p-5 text-sm text-muted-foreground">
-          No charging stations found near "{place.trim()}".
+          No charging stations found within 50 km of &ldquo;{place.trim()}&rdquo;.
         </Card>
       )}
 
@@ -142,7 +142,6 @@ export default function ChargingView() {
             positions={null}
             distanceKm={0}
             chargers={sortedStations}
-            recommendedStop={null}
             center={center}
             emptyLabel="Search a location to see chargers"
           />

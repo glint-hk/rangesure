@@ -1,30 +1,16 @@
-// Server-only: reverse-geocodes a lat/lon to a place name, used to name the steepest
-// climb on a route in driver guidance. Same ORS key/endpoint family as app/api/geocode.
+// Server-only: names the place nearest a point, used for the biggest climb on a route.
+import { failure, json, readRequest, toPoint } from '@/lib/apiGuard';
 import { reverseGeocode } from '@/lib/ors';
 
 export async function POST(req) {
-  const key = process.env.ORS_KEY;
-  if (!key) {
-    return Response.json({ error: 'Server is missing ORS_KEY.' }, { status: 500 });
-  }
-
-  let lat, lon;
-  try {
-    ({ lat, lon } = await req.json());
-  } catch {
-    return Response.json({ error: 'Invalid request body.' }, { status: 400 });
-  }
-  if (lat == null || lon == null) {
-    return Response.json({ error: 'lat/lon are required.' }, { status: 400 });
-  }
+  const { body, refused } = await readRequest(req, 'reverse', 20);
+  if (refused) return refused;
+  const point = toPoint(body);
+  if (!point) return json({ error: 'A valid lat and lon are required.' }, 400);
 
   try {
-    const result = await reverseGeocode(key, lat, lon);
-    return Response.json(result);
+    return json(await reverseGeocode(point));
   } catch (err) {
-    if (err && err.status) {
-      return Response.json({ error: err.error, detail: err.detail }, { status: err.status });
-    }
-    return Response.json({ error: err.message || 'Reverse geocoding failed.' }, { status: 500 });
+    return failure(err, 'Place lookup failed.');
   }
 }

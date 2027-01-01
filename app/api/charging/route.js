@@ -1,10 +1,13 @@
+import { failure, json, PublicError, readRequest, toPoint } from '@/lib/apiGuard';
+
 // Server-side: Open Charge Map. Key stays server-side (process.env.OCM_KEY).
 // Two modes:
 //  - { lat, lon, distance_km }   one circle (Charging page: "chargers near this city")
 //  - { points: [{lat, lon}], radius_km }   a corridor search along a route: one query per
 //    point, merged and de-duplicated, so chargers along the WHOLE route are found instead
 //    of only those near its midpoint.
-const MAX_POINTS = 10;
+// Matches MAX_SEARCH_POINTS in lib/tripEngine.js.
+const MAX_POINTS = 20;
 
 // Current type 30 = DC in OCM's reference data.
 const DC_CURRENT_TYPE_ID = 30;
@@ -36,49 +39,55 @@ function toStation(poi) {
   };
 }
 
-async function queryOcm(lat, lon, radiusKm, maxResults) {
+async function queryOcm({ lat, lon }, radiusKm, maxResults) {
   const key = process.env.OCM_KEY;
-  const url = `https://api.openchargemap.io/v3/poi?output=json&latitude=${lat}&longitude=${lon}&distance=${radiusKm}&distanceunit=KM&maxresults=${maxResults}&compact=true&verbose=false${
-    key ? `&key=${key}` : ''
-  }`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('Charging station lookup failed.');
+  const query = new URLSearchParams({
+    output: 'json',
+    latitude: String(lat),
+    longitude: String(lon),
+    distance: String(radiusKm),
+    distanceunit: 'KM',
+    maxresults: String(maxResults),
+    compact: 'true',
+    verbose: 'false',
+    ...(key ? { key } : {}),
+  });
+  const res = await fetch(`https://api.openchargemap.io/v3/poi?${query}`, { signal: AbortSignal.timeout(12_000) });
+  if (!res.ok) throw new PublicError('Charging station lookup failed.');
   const data = await res.json();
   return (Array.isArray(data) ? data : []).map(toStation);
 }
 
+const clampRadius = (value, fallback, min, max) => Math.max(min, Math.min(Number(value) || fallback, max));
+
 export async function POST(req) {
-  let body;
-  try {
-    body = await req.json();
-  } catch {
-    return Response.json({ error: 'Invalid request body.' }, { status: 400 });
-  }
+  const { body, refused } = await readRequest(req, 'charging', 30);
+  if (refused) return refused;
 
   try {
     let stations;
-    if (Array.isArray(body?.points) && body.points.length) {
-      const pts = body.points.slice(0, MAX_POINTS).filter((p) => p?.lat != null && p?.lon != null);
-      const radius = Math.max(5, Math.min(Number(body.radius_km) || 15, 30));
-      const results = await Promise.allSettled(pts.map((p) => queryOcm(p.lat, p.lon, radius, 25)));
-      if (results.every((r) => r.status === 'rejected')) throw new Error('Charging station lookup failed.');
-      const seen = new Map();
-      for (const r of results) {
-        if (r.status !== 'fulfilled') continue;
-        for (const s of r.value) if (s.id != null && !seen.has(s.id)) seen.set(s.id, s);
+    // false = some stretches of the route could not be searched, so chargers may be missing.
+    let complete = true;
+    if (Array.isArray(body.points)) {
+      const points = body.points.map(toPoint);
+      if (!points.length || points.length > MAX_POINTS || points.includes(null)) {
+        return json({ error: `Between 1 and ${MAX_POINTS} valid points are required.` }, 400);
       }
-      stations = [...seen.values()];
+      const radius = clampRadius(body.radius_km, 15, 5, 35);
+      const results = await Promise.allSettled(points.map((p) => queryOcm(p, radius, 40)));
+      const found = results.filter((r) => r.status === 'fulfilled').flatMap((r) => r.value);
+      if (results.every((r) => r.status === 'rejected')) throw new PublicError('Charging station lookup failed.');
+      complete = results.every((r) => r.status === 'fulfilled');
+      stations = [...new Map(found.filter((s) => s.id != null).map((s) => [s.id, s])).values()];
     } else {
-      if (body?.lat == null || body?.lon == null) {
-        return Response.json({ error: 'lat/lon are required.' }, { status: 400 });
-      }
-      const radius = Math.max(10, Math.min(Number(body.distance_km) || 50, 100));
-      stations = await queryOcm(body.lat, body.lon, radius, 30);
+      const point = toPoint(body);
+      if (!point) return json({ error: 'A valid lat and lon are required.' }, 400);
+      stations = await queryOcm(point, clampRadius(body.distance_km, 50, 10, 100), 30);
     }
 
-    stations = stations.filter((s) => s.lat != null && s.lon != null && s.operational !== false);
-    return Response.json({ stations });
+    stations = stations.filter((s) => toPoint(s) && s.operational !== false);
+    return json({ stations, complete });
   } catch (err) {
-    return Response.json({ error: err.message || 'Charging station lookup failed.' }, { status: 500 });
+    return failure(err, 'Charging station lookup failed.');
   }
 }

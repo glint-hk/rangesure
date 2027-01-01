@@ -1,4 +1,5 @@
 'use client';
+import { readTrips } from './savedState';
 import { createContext, useContext, useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'rangesure-trip-history-v1';
@@ -15,7 +16,7 @@ export function TripHistoryProvider({ children }) {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setTrips(JSON.parse(raw));
+      if (raw) setTrips(readTrips(raw, MAX_TRIPS));
     } catch {
       // corrupt or blocked storage — start empty
     }

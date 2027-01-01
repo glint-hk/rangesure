@@ -46,7 +46,7 @@ export default function GuaranteeView({ onNavigate, active = true }) {
 
   const title = (
     <div className="mb-5">
-      <h2 className="font-display text-[30px] font-semibold leading-tight text-foreground">Route Guarantee</h2>
+      <h1 className="font-display text-[30px] font-semibold leading-tight text-foreground">Route Guarantee</h1>
       <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         A fixed electricity price per km that an operator could promise a customer for this route, sized from the
         trip&apos;s good-day to bad-day energy range and from how many trips have already been run on the corridor.
@@ -147,9 +147,9 @@ export default function GuaranteeView({ onNavigate, active = true }) {
             ) : (
               <>
                 <Badge variant="danger">Can&apos;t quote a price yet</Badge>
-                <h3 className="font-display mt-3 text-[26px] font-semibold leading-[1.1] text-foreground">
+                <h2 className="font-display mt-3 text-[26px] font-semibold leading-[1.1] text-foreground">
                   Not enough history on {lastTrip.origin} → {lastTrip.destination}
-                </h3>
+                </h2>
                 <p className="mt-2 text-[13.5px] leading-relaxed text-muted-foreground">
                   Only {corridorTrips.toLocaleString('en-IN')} trips have been logged on this corridor. With so little
                   history the risk buffer would be too large to be a fair price, so no price is shown. Lower the
@@ -187,9 +187,9 @@ export default function GuaranteeView({ onNavigate, active = true }) {
 
         <div className="flex flex-col gap-4">
           <Card className="p-6">
-            <h4 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               What the price is made of (₹ per km)
-            </h4>
+            </h2>
             <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-raised">
               {breakdown.map((b) => (
                 <div

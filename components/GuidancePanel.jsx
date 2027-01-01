@@ -9,7 +9,7 @@ const DEBOUNCE_MS = 700;
 
 // Builds the summary the guidance writer explains. Every number is rounded exactly as the
 // screen shows it, so the bullets never quote "0.823" next to a tile reading "0.82".
-function buildSummary(result, chargePlan, climb, samples) {
+function buildSummary(result, chargePlan, climb, samples, chargersUnknown) {
   const temps = samples.map((s) => s.temp_c).filter(Number.isFinite);
   const winds = samples.map((s) => s.wind_kmh).filter(Number.isFinite);
   const stops = chargePlan?.stops ?? [];
@@ -24,7 +24,9 @@ function buildSummary(result, chargePlan, climb, samples) {
         ? null
         : Math.round(Math.max(0, chargePlan.final_arrival_soc_pct)),
     charging:
-      chargePlan?.status === 'infeasible'
+      chargePlan?.status === 'infeasible' && chargersUnknown
+        ? 'unknown: a stop is needed but live charger data did not load'
+        : chargePlan?.status === 'infeasible'
         ? 'not possible: no working charger reachable before the battery reserve'
         : stops.length === 0
         ? 'no stop needed'
@@ -54,14 +56,14 @@ function buildSummary(result, chargePlan, climb, samples) {
   };
 }
 
-export default function GuidancePanel({ result, chargePlan, climb, samples = [] }) {
+export default function GuidancePanel({ result, chargePlan, climb, samples = [], chargersUnknown = false }) {
   const [tips, setTips] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const summary = useMemo(
-    () => (result ? buildSummary(result, chargePlan, climb, samples) : null),
-    [result, chargePlan, climb, samples]
+    () => (result ? buildSummary(result, chargePlan, climb, samples, chargersUnknown) : null),
+    [result, chargePlan, climb, samples, chargersUnknown]
   );
   const key = summary ? JSON.stringify(summary) : '';
 
@@ -76,7 +78,10 @@ export default function GuidancePanel({ result, chargePlan, climb, samples = [] 
         headers: { 'Content-Type': 'application/json' },
         body: key,
       })
-        .then((res) => res.json())
+        .then((res) => {
+          if (!res.ok) throw new Error('Guidance unavailable.');
+          return res.json();
+        })
         .then((data) => {
           if (cancelled) return;
           const tp = data.tips;

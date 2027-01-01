@@ -1,3 +1,5 @@
+import { failure, json, PublicError, readRequest, toPoint } from '@/lib/apiGuard';
+
 // Server-side: Open-Meteo is keyless. Accepts either one point ({ lat, lon }) or several
 // ({ points: [{ lat, lon }] }, fetched in ONE multi-location request) and returns, per
 // point, current temperature, wind speed + direction, precipitation, and the derived
@@ -30,35 +32,31 @@ function toSample(current) {
   };
 }
 
+const MAX_POINTS = 10;
+
 export async function POST(req) {
-  let body;
-  try {
-    body = await req.json();
-  } catch {
-    return Response.json({ error: 'Invalid request body.' }, { status: 400 });
-  }
-
-  const points = Array.isArray(body?.points) ? body.points : body?.lat != null ? [{ lat: body.lat, lon: body.lon }] : [];
-  if (!points.length || points.some((p) => p?.lat == null || p?.lon == null)) {
-    return Response.json({ error: 'lat/lon are required.' }, { status: 400 });
+  const { body, refused } = await readRequest(req, 'weather', 40);
+  if (refused) return refused;
+  const many = Array.isArray(body.points);
+  const points = (many ? body.points : [body]).map(toPoint);
+  if (!points.length || points.length > MAX_POINTS || points.includes(null)) {
+    return json({ error: `Between 1 and ${MAX_POINTS} valid points are required.` }, 400);
   }
 
   try {
-    const lats = points.map((p) => Number(p.lat).toFixed(4)).join(',');
-    const lons = points.map((p) => Number(p.lon).toFixed(4)).join(',');
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,wind_speed_10m,wind_direction_10m,precipitation`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('Weather lookup failed.');
+    const lats = points.map((p) => p.lat.toFixed(4)).join(',');
+    const lons = points.map((p) => p.lon.toFixed(4)).join(',');
+    const res = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,wind_speed_10m,wind_direction_10m,precipitation`,
+      { signal: AbortSignal.timeout(8_000) }
+    );
+    if (!res.ok) throw new PublicError('Weather lookup failed.');
     const data = await res.json();
     // Open-Meteo returns a single object for one location, an array for several.
-    const list = Array.isArray(data) ? data : [data];
-    const samples = list.map((d) => toSample(d.current));
-    if (samples.length !== points.length) throw new Error('Weather lookup returned an unexpected shape.');
-
-    // Single-point callers keep the original flat response shape.
-    if (!Array.isArray(body.points)) return Response.json(samples[0]);
-    return Response.json({ samples });
+    const samples = (Array.isArray(data) ? data : [data]).map((d) => toSample(d.current));
+    if (samples.length !== points.length) throw new PublicError('Weather lookup returned an unexpected answer.');
+    return json(many ? { samples } : samples[0]);
   } catch (err) {
-    return Response.json({ error: err.message || 'Weather lookup failed.' }, { status: 500 });
+    return failure(err, 'Weather lookup failed.');
   }
 }

@@ -1,3 +1,6 @@
+import { json, readRequest } from '@/lib/apiGuard';
+import { generateText } from '@/lib/gemini';
+
 // Server-only: Google Gemini "what-if" box. Unlike /api/guidance (which only
 // summarizes numbers already on screen), this lets the driver/manager ask a
 // free-form question — but the model is still forbidden from inventing figures:
@@ -18,78 +21,22 @@ Rules:
 - If the question is unrelated to this trip, say so briefly and decline.
 - Stay factual and concise. No markdown, no bullet points — plain sentences.`;
 
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const MAX_QUESTION = 300;
+const UNAVAILABLE = 'Ask is unavailable right now. The numbers above are still accurate.';
 
 export async function POST(req) {
-  let body;
-  try {
-    body = await req.json();
-  } catch {
-    return Response.json({ error: 'Invalid request body.' }, { status: 400 });
+  const { body, refused } = await readRequest(req, 'ask', 10);
+  if (refused) return refused;
+  const question = typeof body.question === 'string' ? body.question.trim() : '';
+  if (!question || question.length > MAX_QUESTION) {
+    return json({ error: `Ask a question of up to ${MAX_QUESTION} characters.` }, 400);
   }
+  if (!body.trip || typeof body.trip !== 'object') return json({ error: 'Plan a trip first.' }, 400);
 
-  const { question, trip, calibration } = body || {};
-  if (!question || typeof question !== 'string') {
-    return Response.json({ error: 'A question is required.' }, { status: 400 });
-  }
-
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) {
-    return Response.json({
-      answer: "Ask is unavailable right now (no model configured) — the numbers above are still accurate.",
-      fallback: true,
-    });
-  }
-
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  text: JSON.stringify({ trip, calibration, question }),
-                },
-              ],
-            },
-          ],
-          generationConfig: { maxOutputTokens: 300, temperature: 0.4, thinkingConfig: { thinkingBudget: 0 } },
-        }),
-      }
-    );
-
-    if (!res.ok) {
-      console.error('Ask generation failed:', await res.text());
-      return Response.json({
-        answer: 'Ask is unavailable right now — the numbers above are still accurate.',
-        fallback: true,
-      });
-    }
-
-    const data = await res.json();
-    const candidate = data.candidates?.[0];
-    const parts = candidate?.content?.parts || [];
-    const text = parts.map((p) => p.text || '').join('\n').trim();
-
-    if (!text || candidate?.finishReason === 'MAX_TOKENS') {
-      return Response.json({
-        answer: 'Ask is unavailable right now — the numbers above are still accurate.',
-        fallback: true,
-      });
-    }
-
-    return Response.json({ answer: text });
-  } catch (err) {
-    console.error('Ask generation error:', err);
-    return Response.json({
-      answer: 'Ask is unavailable right now — the numbers above are still accurate.',
-      fallback: true,
-    });
-  }
+  const answer = await generateText({
+    system: SYSTEM_PROMPT,
+    text: JSON.stringify({ trip: body.trip, calibration: body.calibration, question }),
+    maxOutputTokens: 300,
+  });
+  return json(answer ? { answer } : { answer: UNAVAILABLE, fallback: true });
 }
