@@ -62,7 +62,9 @@ BOTTOM = """</main>
 <footer class="site-foot"><div class="site-bar-in">
   <a href="/#insights">← More insights from Dyaus Advisory</a>
   <a class="cta" href="/#contact">Start a conversation</a>
-</div></footer>"""
+</div></footer>
+<script>/* Wide charts and tables scroll sideways on phones: let the keyboard reach them */
+for (const e of document.querySelectorAll("figure, table")) if (e.scrollWidth > e.clientWidth) e.tabIndex = 0;</script>"""
 
 SCREEN_CSS = """<style>
 @media screen {
@@ -80,6 +82,8 @@ SCREEN_CSS = """<style>
   .site-foot .site-bar-in { padding: 24px; font: 500 15px Inter, sans-serif; }
   .site-foot a { color: #7D5F17; text-decoration: none; }
   .calls-wrap { break-before: auto; }
+  /* Links inside sentences are underlined, so they don't rely on colour alone */
+  .page p a:not(.cta-inline), .page li a, .page td a, .page .callout a, .page .proof a, .page figcaption a { text-decoration: underline; text-underline-offset: 2px; }
 }
 @media screen and (max-width: 980px) { .page { zoom: 1.12; } }
 @media screen and (max-width: 760px) {
